@@ -1,0 +1,323 @@
+<?xml version="1.0"?>
+<!-- 由 go2_description.urdf 自动生成：官方质量/惯量/碰撞 + 我们的插件 -->
+<robot name="go2">
+  <link name="base">
+    <inertial><origin xyz="0.021112 0 -0.005366" rpy="0 0 0"/>
+      <mass value="6.921"/>
+      <inertia ixx="0.02448" ixy="0.00012166" ixz="0.0014849" iyy="0.098077" iyz="-3.12E-05" izz="0.107"/>
+    </inertial>
+    <visual><geometry><box size="0.38 0.10 0.11"/></geometry></visual>
+    <collision><geometry>
+        <box size="0.3762 0.0935 0.114" />
+      </geometry></collision>
+  </link>
+  <link name="FL_hip">
+    <inertial><origin xyz="-0.0054 0.00194 -0.000105" rpy="0 0 0"/>
+      <mass value="0.678"/>
+      <inertia ixx="0.00048" ixy="-3.01E-06" ixz="1.11E-06" iyy="0.000884" iyz="-1.42E-06" izz="0.000596"/>
+    </inertial>
+    <visual><geometry><cylinder radius="0.045" length="0.08"/></geometry></visual>
+    <collision><geometry>
+        <cylinder length="0.04" radius="0.046" />
+      </geometry></collision>
+  </link>
+  <link name="FL_thigh">
+    <inertial><origin xyz="-0.00374 -0.0223 -0.0327" rpy="0 0 0"/>
+      <mass value="1.152"/>
+      <inertia ixx="0.00584" ixy="8.72E-05" ixz="-0.000289" iyy="0.0058" iyz="0.000808" izz="0.00103"/>
+    </inertial>
+    <visual><geometry><box size="0.05 0.05 0.213"/></geometry></visual>
+    <collision><geometry>
+        <box size="0.213 0.0245 0.034" />
+      </geometry></collision>
+  </link>
+  <link name="FL_calf">
+    <inertial><origin xyz="0.00548 -0.000975 -0.115" rpy="0 0 0"/>
+      <mass value="0.154"/>
+      <inertia ixx="0.00108" ixy="3.4E-07" ixz="1.72E-05" iyy="0.0011" iyz="8.28E-06" izz="3.29E-05"/>
+    </inertial>
+    <visual><geometry><box size="0.045 0.045 0.213"/></geometry></visual>
+    <collision><geometry>
+        <cylinder length="0.12" radius="0.012" />
+      </geometry></collision>
+  </link>
+  <link name="FL_foot">
+    <inertial><origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="0.04"/>
+      <inertia ixx="9.6e-06" ixy="0" ixz="0" iyy="9.6e-06" iyz="0" izz="9.6e-06"/>
+    </inertial>
+    <visual><geometry><sphere radius="0.022"/></geometry></visual>
+    <collision><geometry>
+        <sphere radius="0.022" />
+      </geometry></collision>
+  </link>
+  <link name="FR_hip">
+    <inertial><origin xyz="-0.0054 -0.00194 -0.000105" rpy="0 0 0"/>
+      <mass value="0.678"/>
+      <inertia ixx="0.00048" ixy="3.01E-06" ixz="1.11E-06" iyy="0.000884" iyz="1.42E-06" izz="0.000596"/>
+    </inertial>
+    <visual><geometry><cylinder radius="0.045" length="0.08"/></geometry></visual>
+    <collision><geometry>
+        <cylinder length="0.04" radius="0.046" />
+      </geometry></collision>
+  </link>
+  <link name="FR_thigh">
+    <inertial><origin xyz="-0.00374 0.0223 -0.0327" rpy="0 0 0"/>
+      <mass value="1.152"/>
+      <inertia ixx="0.00584" ixy="-8.72E-05" ixz="-0.000289" iyy="0.0058" iyz="-0.000808" izz="0.00103"/>
+    </inertial>
+    <visual><geometry><box size="0.05 0.05 0.213"/></geometry></visual>
+    <collision><geometry>
+        <box size="0.213 0.0245 0.034" />
+      </geometry></collision>
+  </link>
+  <link name="FR_calf">
+    <inertial><origin xyz="0.00548 0.000975 -0.115" rpy="0 0 0"/>
+      <mass value="0.154"/>
+      <inertia ixx="0.00108" ixy="-3.4E-07" ixz="1.72E-05" iyy="0.0011" iyz="-8.28E-06" izz="3.29E-05"/>
+    </inertial>
+    <visual><geometry><box size="0.045 0.045 0.213"/></geometry></visual>
+    <collision><geometry>
+        <cylinder length="0.12" radius="0.013" />
+      </geometry></collision>
+  </link>
+  <link name="FR_foot">
+    <inertial><origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="0.04"/>
+      <inertia ixx="9.6e-06" ixy="0" ixz="0" iyy="9.6e-06" iyz="0" izz="9.6e-06"/>
+    </inertial>
+    <visual><geometry><sphere radius="0.022"/></geometry></visual>
+    <collision><geometry>
+        <sphere radius="0.022" />
+      </geometry></collision>
+  </link>
+  <link name="RL_hip">
+    <inertial><origin xyz="0.0054 0.00194 -0.000105" rpy="0 0 0"/>
+      <mass value="0.678"/>
+      <inertia ixx="0.00048" ixy="3.01E-06" ixz="-1.11E-06" iyy="0.000884" iyz="-1.42E-06" izz="0.000596"/>
+    </inertial>
+    <visual><geometry><cylinder radius="0.045" length="0.08"/></geometry></visual>
+    <collision><geometry>
+        <cylinder length="0.04" radius="0.046" />
+      </geometry></collision>
+  </link>
+  <link name="RL_thigh">
+    <inertial><origin xyz="-0.00374 -0.0223 -0.0327" rpy="0 0 0"/>
+      <mass value="1.152"/>
+      <inertia ixx="0.00584" ixy="8.72E-05" ixz="-0.000289" iyy="0.0058" iyz="0.000808" izz="0.00103"/>
+    </inertial>
+    <visual><geometry><box size="0.05 0.05 0.213"/></geometry></visual>
+    <collision><geometry>
+        <box size="0.213 0.0245 0.034" />
+      </geometry></collision>
+  </link>
+  <link name="RL_calf">
+    <inertial><origin xyz="0.00548 -0.000975 -0.115" rpy="0 0 0"/>
+      <mass value="0.154"/>
+      <inertia ixx="0.00108" ixy="3.4E-07" ixz="1.72E-05" iyy="0.0011" iyz="8.28E-06" izz="3.29E-05"/>
+    </inertial>
+    <visual><geometry><box size="0.045 0.045 0.213"/></geometry></visual>
+    <collision><geometry>
+        <cylinder length="0.12" radius="0.013" />
+      </geometry></collision>
+  </link>
+  <link name="RL_foot">
+    <inertial><origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="0.04"/>
+      <inertia ixx="9.6e-06" ixy="0" ixz="0" iyy="9.6e-06" iyz="0" izz="9.6e-06"/>
+    </inertial>
+    <visual><geometry><sphere radius="0.022"/></geometry></visual>
+    <collision><geometry>
+        <sphere radius="0.022" />
+      </geometry></collision>
+  </link>
+  <link name="RR_hip">
+    <inertial><origin xyz="0.0054 -0.00194 -0.000105" rpy="0 0 0"/>
+      <mass value="0.678"/>
+      <inertia ixx="0.00048" ixy="-3.01E-06" ixz="-1.11E-06" iyy="0.000884" iyz="1.42E-06" izz="0.000596"/>
+    </inertial>
+    <visual><geometry><cylinder radius="0.045" length="0.08"/></geometry></visual>
+    <collision><geometry>
+        <cylinder length="0.04" radius="0.046" />
+      </geometry></collision>
+  </link>
+  <link name="RR_thigh">
+    <inertial><origin xyz="-0.00374 0.0223 -0.0327" rpy="0 0 0"/>
+      <mass value="1.152"/>
+      <inertia ixx="0.00584" ixy="-8.72E-05" ixz="-0.000289" iyy="0.0058" iyz="-0.000808" izz="0.00103"/>
+    </inertial>
+    <visual><geometry><box size="0.05 0.05 0.213"/></geometry></visual>
+    <collision><geometry>
+        <box size="0.213 0.0245 0.034" />
+      </geometry></collision>
+  </link>
+  <link name="RR_calf">
+    <inertial><origin xyz="0.00548 0.000975 -0.115" rpy="0 0 0"/>
+      <mass value="0.154"/>
+      <inertia ixx="0.00108" ixy="-3.4E-07" ixz="1.72E-05" iyy="0.0011" iyz="-8.28E-06" izz="3.29E-05"/>
+    </inertial>
+    <visual><geometry><box size="0.045 0.045 0.213"/></geometry></visual>
+    <collision><geometry>
+        <cylinder length="0.12" radius="0.013" />
+      </geometry></collision>
+  </link>
+  <link name="RR_foot">
+    <inertial><origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="0.04"/>
+      <inertia ixx="9.6e-06" ixy="0" ixz="0" iyy="9.6e-06" iyz="0" izz="9.6e-06"/>
+    </inertial>
+    <visual><geometry><sphere radius="0.022"/></geometry></visual>
+    <collision><geometry>
+        <sphere radius="0.022" />
+      </geometry></collision>
+  </link>
+  <joint name="FL_hip_joint" type="revolute">
+    <parent link="base"/>
+    <child link="FL_hip"/>
+    <origin xyz="0.1934 0.0465 0" rpy="0 0 0"/>
+    <axis xyz="1 0 0"/>
+    <limit lower="-1.0472" upper="1.0472" effort="23.7" velocity="30.1"/>
+  </joint>
+  <joint name="FL_thigh_joint" type="revolute">
+    <parent link="FL_hip"/>
+    <child link="FL_thigh"/>
+    <origin xyz="0 0.0955 0" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-1.5708" upper="3.4907" effort="23.7" velocity="30.1"/>
+  </joint>
+  <joint name="FL_calf_joint" type="revolute">
+    <parent link="FL_thigh"/>
+    <child link="FL_calf"/>
+    <origin xyz="0 0 -0.213" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-2.7227" upper="-0.83776" effort="45.43" velocity="15.70"/>
+  </joint>
+  <joint name="FL_foot_joint" type="fixed">
+    <parent link="FL_calf"/>
+    <child link="FL_foot"/>
+    <origin xyz="0 0 -0.213" rpy="0 0 0"/>
+    <axis xyz="0 0 0"/>
+  </joint>
+  <joint name="FR_hip_joint" type="revolute">
+    <parent link="base"/>
+    <child link="FR_hip"/>
+    <origin xyz="0.1934 -0.0465 0" rpy="0 0 0"/>
+    <axis xyz="1 0 0"/>
+    <limit lower="-1.0472" upper="1.0472" effort="23.7" velocity="30.1"/>
+  </joint>
+  <joint name="FR_thigh_joint" type="revolute">
+    <parent link="FR_hip"/>
+    <child link="FR_thigh"/>
+    <origin xyz="0 -0.0955 0" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-1.5708" upper="3.4907" effort="23.7" velocity="30.1"/>
+  </joint>
+  <joint name="FR_calf_joint" type="revolute">
+    <parent link="FR_thigh"/>
+    <child link="FR_calf"/>
+    <origin xyz="0 0 -0.213" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-2.7227" upper="-0.83776" effort="45.43" velocity="15.70"/>
+  </joint>
+  <joint name="FR_foot_joint" type="fixed">
+    <parent link="FR_calf"/>
+    <child link="FR_foot"/>
+    <origin xyz="0 0 -0.213" rpy="0 0 0"/>
+    <axis xyz="0 0 0"/>
+  </joint>
+  <joint name="RL_hip_joint" type="revolute">
+    <parent link="base"/>
+    <child link="RL_hip"/>
+    <origin xyz="-0.1934 0.0465 0" rpy="0 0 0"/>
+    <axis xyz="1 0 0"/>
+    <limit lower="-1.0472" upper="1.0472" effort="23.7" velocity="30.1"/>
+  </joint>
+  <joint name="RL_thigh_joint" type="revolute">
+    <parent link="RL_hip"/>
+    <child link="RL_thigh"/>
+    <origin xyz="0 0.0955 0" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-0.5236" upper="4.5379" effort="23.7" velocity="30.1"/>
+  </joint>
+  <joint name="RL_calf_joint" type="revolute">
+    <parent link="RL_thigh"/>
+    <child link="RL_calf"/>
+    <origin xyz="0 0 -0.213" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-2.7227" upper="-0.83776" effort="45.43" velocity="15.70"/>
+  </joint>
+  <joint name="RL_foot_joint" type="fixed">
+    <parent link="RL_calf"/>
+    <child link="RL_foot"/>
+    <origin xyz="0 0 -0.213" rpy="0 0 0"/>
+    <axis xyz="0 0 0"/>
+  </joint>
+  <joint name="RR_hip_joint" type="revolute">
+    <parent link="base"/>
+    <child link="RR_hip"/>
+    <origin xyz="-0.1934 -0.0465 0" rpy="0 0 0"/>
+    <axis xyz="1 0 0"/>
+    <limit lower="-1.0472" upper="1.0472" effort="23.7" velocity="30.1"/>
+  </joint>
+  <joint name="RR_thigh_joint" type="revolute">
+    <parent link="RR_hip"/>
+    <child link="RR_thigh"/>
+    <origin xyz="0 -0.0955 0" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-0.5236" upper="4.5379" effort="23.7" velocity="30.1"/>
+  </joint>
+  <joint name="RR_calf_joint" type="revolute">
+    <parent link="RR_thigh"/>
+    <child link="RR_calf"/>
+    <origin xyz="0 0 -0.213" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-2.7227" upper="-0.83776" effort="45.43" velocity="15.70"/>
+  </joint>
+  <joint name="RR_foot_joint" type="fixed">
+    <parent link="RR_calf"/>
+    <child link="RR_foot"/>
+    <origin xyz="0 0 -0.213" rpy="0 0 0"/>
+    <axis xyz="0 0 0"/>
+  </joint>
+  <gazebo reference="FL_foot">
+    <mu1>3.0</mu1><mu2>3.0</mu2>
+    <kp>1000000.0</kp><kd>100.0</kd><minDepth>0.001</minDepth>
+  </gazebo>
+  <gazebo reference="FR_foot">
+    <mu1>3.0</mu1><mu2>3.0</mu2>
+    <kp>1000000.0</kp><kd>100.0</kd><minDepth>0.001</minDepth>
+  </gazebo>
+  <gazebo reference="RL_foot">
+    <mu1>3.0</mu1><mu2>3.0</mu2>
+    <kp>1000000.0</kp><kd>100.0</kd><minDepth>0.001</minDepth>
+  </gazebo>
+  <gazebo reference="RR_foot">
+    <mu1>3.0</mu1><mu2>3.0</mu2>
+    <kp>1000000.0</kp><kd>100.0</kd><minDepth>0.001</minDepth>
+  </gazebo>
+  <gazebo>
+    <plugin name="planar_stabilizer" filename="libb2_planar_stabilizer.so">
+      <target_height>0.30</target_height>
+      <height_gain>4.0</height_gain>
+      <yaw_damping>0.99</yaw_damping>
+      <linear_damping>3.0</linear_damping>
+      <level_gain>6.0</level_gain>
+      <level_damping>2.0</level_damping>
+      <settle_time>8.0</settle_time>
+      <hold_height>true</hold_height>
+      <odom_frame>odom</odom_frame>
+      <base_frame>base</base_frame>
+      <publish_rate>50.0</publish_rate>
+    </plugin>
+  </gazebo>
+  <gazebo>
+    <plugin name="joint_pd" filename="libb2_joint_pd.so">
+      <kp>120</kp><kp_hip>80</kp_hip><kp_thigh>120</kp_thigh><kp_calf>120</kp_calf>
+      <kd>3</kd><max_torque>40</max_torque><rate>100</rate>
+      <body_mass>15</body_mass><feedforward>true</feedforward>
+      <ff_sign>-1</ff_sign><ff_ratio>1.2</ff_ratio>
+      <force_mode>false</force_mode>
+      <joint_list>FL_hip_joint FL_thigh_joint FL_calf_joint FR_hip_joint FR_thigh_joint FR_calf_joint RL_hip_joint RL_thigh_joint RL_calf_joint RR_hip_joint RR_thigh_joint RR_calf_joint</joint_list>
+    </plugin>
+  </gazebo>
+</robot>

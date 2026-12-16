@@ -1,0 +1,285 @@
+<?xml version="1.0"?>
+<!--
+  B2 仿真模型 · 无网格版本（纯基本体）
+
+  用途：当 .dae 网格在某些机器上加载失败（RViz 报 "Could not load resource"）时，
+  用这个模型保证一定能显示。几何形状是简化版：机身一个盒子、每腿 3 段方块 + 球形足端。
+
+  与 b2_gazebo.urdf.xacro 相比：
+    - 不引用任何 .dae 文件，只依赖 URDF 自带的 box / cylinder / sphere
+    - 关节、雷达、planar_move 插件、站立姿态完全一致
+    - 导航、巡检、避障逻辑与外观无关，换模型不影响任何功能
+
+  启动：
+    B2_MODEL=simple ros2 launch b2_gazebo sim.launch.py
+-->
+<robot name="b2" xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:property name="thigh_pitch" value="0.9"/>
+  <xacro:property name="calf_pitch" value="-1.8"/>
+  <xacro:property name="body_mass" value="42.0"/>
+
+  <!-- ================= 机身 ================= -->
+  <link name="base_link">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="${body_mass}"/>
+      <inertia ixx="1.2" ixy="0.0" ixz="0.0" iyy="2.6" iyz="0.0" izz="3.2"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.72 0.40 0.26"/>
+      </geometry>
+      <material name="body_grey">
+        <color rgba="0.35 0.37 0.40 1.0"/>
+      </material>
+    </visual>
+    <!-- 头部方块，方便区分前后 -->
+    <visual>
+      <origin xyz="0.42 0 0.02" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.12 0.24 0.18"/>
+      </geometry>
+      <material name="head_black">
+        <color rgba="0.10 0.10 0.10 1.0"/>
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.55 0.36 0.22"/>
+      </geometry>
+    </collision>
+  </link>
+
+  <!-- ================= 激光雷达 ================= -->
+  <link name="lidar_link">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="0.1"/>
+      <inertia ixx="1e-4" ixy="0" ixz="0" iyy="1e-4" iyz="0" izz="1e-4"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0.02" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="0.05" length="0.07"/>
+      </geometry>
+      <material name="lidar_blue">
+        <color rgba="0.05 0.2 0.8 1.0"/>
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.02" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="0.05" length="0.07"/>
+      </geometry>
+    </collision>
+  </link>
+
+  <joint name="joint_lidar" type="fixed">
+    <origin xyz="0.34218 0 0.17851" rpy="0 0 0"/>
+    <parent link="base_link"/>
+    <child link="lidar_link"/>
+  </joint>
+
+  <!-- ================= 腿部宏（基本体） ================= -->
+  <xacro:macro name="b2_leg" params="prefix hip_x hip_y thigh_y">
+    <link name="${prefix}_hip">
+      <inertial>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <mass value="2.5"/>
+        <inertia ixx="0.01" ixy="0" ixz="0" iyy="0.01" iyz="0" izz="0.01"/>
+      </inertial>
+      <visual>
+        <geometry>
+          <box size="0.13 0.11 0.13"/>
+        </geometry>
+        <material name="hip_dark">
+          <color rgba="0.20 0.21 0.23 1.0"/>
+        </material>
+      </visual>
+      <collision>
+        <geometry>
+          <cylinder radius="0.08" length="0.12"/>
+        </geometry>
+      </collision>
+    </link>
+    <joint name="${prefix}_hip_joint" type="fixed">
+      <origin xyz="${hip_x} ${hip_y} 0" rpy="0 0 0"/>
+      <parent link="base_link"/>
+      <child link="${prefix}_hip"/>
+    </joint>
+
+    <link name="${prefix}_thigh">
+      <inertial>
+        <origin xyz="0 0 -0.15" rpy="0 0 0"/>
+        <mass value="4.5"/>
+        <inertia ixx="0.06" ixy="0" ixz="0" iyy="0.06" iyz="0" izz="0.01"/>
+      </inertial>
+      <visual>
+        <origin xyz="0 0 -0.175" rpy="0 0 0"/>
+        <geometry>
+          <box size="0.09 0.09 0.33"/>
+        </geometry>
+        <material name="leg_grey">
+          <color rgba="0.45 0.46 0.48 1.0"/>
+        </material>
+      </visual>
+      <collision>
+        <origin xyz="0 0 -0.175" rpy="0 0 0"/>
+        <geometry>
+          <box size="0.09 0.08 0.34"/>
+        </geometry>
+      </collision>
+    </link>
+    <joint name="${prefix}_thigh_joint" type="fixed">
+      <origin xyz="0 ${thigh_y} 0" rpy="0 ${thigh_pitch} 0"/>
+      <parent link="${prefix}_hip"/>
+      <child link="${prefix}_thigh"/>
+    </joint>
+
+    <link name="${prefix}_calf">
+      <inertial>
+        <origin xyz="0 0 -0.17" rpy="0 0 0"/>
+        <mass value="0.9"/>
+        <inertia ixx="0.03" ixy="0" ixz="0" iyy="0.03" iyz="0" izz="0.005"/>
+      </inertial>
+      <visual>
+        <origin xyz="0 0 -0.175" rpy="0 0 0"/>
+        <geometry>
+          <box size="0.06 0.06 0.33"/>
+        </geometry>
+        <material name="calf_black">
+          <color rgba="0.15 0.15 0.15 1.0"/>
+        </material>
+      </visual>
+      <collision>
+        <origin xyz="0 0 -0.175" rpy="0 0 0"/>
+        <geometry>
+          <box size="0.06 0.05 0.34"/>
+        </geometry>
+      </collision>
+    </link>
+    <joint name="${prefix}_calf_joint" type="fixed">
+      <origin xyz="0 0 -0.35" rpy="0 ${calf_pitch} 0"/>
+      <parent link="${prefix}_thigh"/>
+      <child link="${prefix}_calf"/>
+    </joint>
+
+    <link name="${prefix}_foot">
+      <inertial>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <mass value="0.1"/>
+        <inertia ixx="1e-4" ixy="0" ixz="0" iyy="1e-4" iyz="0" izz="1e-4"/>
+      </inertial>
+      <visual>
+        <origin xyz="0 0 -0.02" rpy="0 0 0"/>
+        <geometry>
+          <sphere radius="0.045"/>
+        </geometry>
+        <material name="foot_black">
+          <color rgba="0.05 0.05 0.05 1.0"/>
+        </material>
+      </visual>
+      <collision>
+        <origin xyz="0 0 -0.02" rpy="0 0 0"/>
+        <geometry>
+          <sphere radius="0.045"/>
+        </geometry>
+      </collision>
+    </link>
+    <joint name="${prefix}_foot_joint" type="fixed">
+      <origin xyz="0 0 -0.35" rpy="0 0 0"/>
+      <parent link="${prefix}_calf"/>
+      <child link="${prefix}_foot"/>
+    </joint>
+
+    <gazebo reference="${prefix}_foot">
+      <mu1>0.1</mu1>
+      <mu2>0.1</mu2>
+    </gazebo>
+  </xacro:macro>
+
+  <xacro:b2_leg prefix="FL" hip_x="0.3285"  hip_y="0.072"  thigh_y="0.11973"/>
+  <xacro:b2_leg prefix="FR" hip_x="0.3285"  hip_y="-0.072" thigh_y="-0.11973"/>
+  <xacro:b2_leg prefix="RL" hip_x="-0.3285" hip_y="0.072"  thigh_y="0.11973"/>
+  <xacro:b2_leg prefix="RR" hip_x="-0.3285" hip_y="-0.072" thigh_y="-0.11973"/>
+
+  <xacro:arg name="physics" default="dynamic"/>
+  <xacro:property name="physics_mode" value="$(arg physics)"/>
+
+  <gazebo>
+    <self_collide>false</self_collide>
+  </gazebo>
+
+  <!-- 见 b2_gazebo.urdf.xacro 里的说明：static = 永不侧翻，但会穿过墙体 -->
+  <xacro:if value="${physics_mode == 'static'}">
+    <gazebo>
+      <static>true</static>
+    </gazebo>
+  </xacro:if>
+
+  <xacro:unless value="${physics_mode == 'static'}">
+    <gazebo reference="base_link">
+      <gravity>false</gravity>
+    </gazebo>
+  </xacro:unless>
+
+  <!-- 全向运动插件 -->
+  <gazebo>
+    <plugin name="planar_move" filename="libgazebo_ros_planar_move.so">
+      <ros>
+        <namespace>/</namespace>
+        <remapping>cmd_vel:=cmd_vel_safe</remapping>
+        <remapping>odom:=odom</remapping>
+      </ros>
+      <update_rate>50.0</update_rate>
+      <odometry_rate>50.0</odometry_rate>
+      <publish_odom>true</publish_odom>
+      <publish_odom_tf>true</publish_odom_tf>
+      <publish_wheel_tf>false</publish_wheel_tf>
+      <odometry_frame>odom</odometry_frame>
+      <robot_base_frame>base_link</robot_base_frame>
+    </plugin>
+  </gazebo>
+
+  <!-- 2D 雷达 -->
+  <gazebo reference="lidar_link">
+    <sensor name="b2_lidar" type="ray">
+      <always_on>true</always_on>
+      <visualize>false</visualize>
+      <update_rate>10.0</update_rate>
+      <pose>0 0 0.02 0 0 0</pose>
+      <ray>
+        <scan>
+          <horizontal>
+            <samples>720</samples>
+            <resolution>1.0</resolution>
+            <min_angle>-3.14159</min_angle>
+            <max_angle>3.14159</max_angle>
+          </horizontal>
+        </scan>
+        <range>
+          <min>0.20</min>
+          <max>12.0</max>
+          <resolution>0.01</resolution>
+        </range>
+        <noise>
+          <type>gaussian</type>
+          <mean>0.0</mean>
+          <stddev>0.01</stddev>
+        </noise>
+      </ray>
+      <plugin name="b2_lidar_plugin" filename="libgazebo_ros_ray_sensor.so">
+        <ros>
+          <namespace>/</namespace>
+          <remapping>~/out:=scan</remapping>
+        </ros>
+        <output_type>sensor_msgs/LaserScan</output_type>
+        <frame_name>lidar_link</frame_name>
+      </plugin>
+    </sensor>
+  </gazebo>
+
+</robot>

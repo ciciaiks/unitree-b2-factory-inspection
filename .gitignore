@@ -1,0 +1,26 @@
+# ---- 构建产物 ----
+build/
+install/
+log/
+
+# ---- 个人备份与日志（不随仓库分发）----
+backups/
+gait*.csv
+*.csv
+*.tar.gz
+
+# ---- 论文/内部文档 ----
+面向工厂巡检的机器人任务调度与行进控制算法设计.pdf
+docs/周报*.md
+
+# ---- Python 缓存 ----
+__pycache__/
+*.pyc
+*.pyo
+
+# ---- 临时文件 ----
+.dsh-office-*/
+*.log
+Desktop.ini
+Thumbs.db
+.DS_Store
