@@ -86,16 +86,22 @@ src/
 │   ├── maps/factory_map.*    # 2D 地图（脚本生成）
 │   ├── urdf/                 # b2_gazebo_walk.urdf.xacro 等
 │   ├── launch/
+│   │   ├── sim_lio.launch.py           # 场景 + 3D 雷达/IMU + FAST-LIO2 + 建图
 │   │   ├── sim_walkik.launch.py        # 场景 + B2 网格 + 小跑 IK 步态
 │   │   ├── inspection_walkik.launch.py # 场景 + 步态 + Nav2 + 四点巡检
 │   │   ├── sim.launch.py / sim_nav.launch.py / inspection.launch.py
 │   │   └── sim_slam.launch.py / sim_go2.launch.py / sim_physical.launch.py ...
 │   ├── scripts/trot_ik.py    # 步态节点（相位/轨迹/IK/FK 反馈）
+│   ├── scripts/b2_lio_adapter.py # 3D 雷达/IMU 适配（补 time/ring，生成 /scan）
+│   ├── scripts/b2_lio_map.py     # LIO 位姿 + /scan → 2D 占用栅格
+│   ├── scripts/map_tour.py       # 自动巡游建图
 │   ├── src/                  # planar_stabilizer、joint_pd 等 C++ 插件
 │   ├── config/               # Nav2、ros2_control、slam 参数
 │   └── tools/                # 场景/地图生成器 + 步态测量工具
 ├── b2_patrol/                # 四点巡检节点 + waypoints.yaml
 ├── b2_description/           # 官方 B2 URDF 与网格（含 .dae，约 162 MB）
+├── FAST_LIO_ROS2/            # FAST-LIO2（Ericsii/FAST_LIO_ROS2，branch ros2）
+├── livox_ros_driver2/        # 仅消息接口（CustomMsg/CustomPoint，编译 FAST-LIO 用）
 ├── b2_slam/                  # 实机建图（slam_toolbox）
 ├── b2_navigation/            # 实机导航配置
 ├── b2_driver/ b2_twist_bridge/ ...  # 实机驱动、速度桥接、键盘控制
@@ -160,7 +166,16 @@ ros2 launch b2_gazebo inspection_walkik.launch.py gui:=false use_rviz:=false  # 
 | C 制氧站 | (15.5, -12.0) | 东 | 厂房与储罐之间 |
 | D 泵房管廊 | (-12.5, -5.6) | 南偏东 | 泵房前、泵组跟前 |
 
-### 3. 修改场景布局
+### 3. FAST-LIO2 建图（自己建图，不用先验地图）
+
+`ash
+ros2 launch b2_gazebo sim_lio.launch.py                # 自动巡游建图（约 9 分钟）
+ros2 service call /save_lio_map std_srvs/srv/Trigger {}  # 保存 -> ~/b2_ws/maps/factory_map_lio.pgm/yaml
+`
+
+详见 [FAST-LIO2仿真建图说明](docs/FAST-LIO2仿真建图说明.md)。
+
+### 4. 修改场景布局
 
 ```bash
 cd src/b2_gazebo/tools
@@ -173,7 +188,7 @@ python3 gen_map_from_world.py --world ../worlds/factory.world \
 `gen_map_from_world.py` 支持 `--max-height 1.5`：高于 1.5 m 的碰撞体（架空管道、管廊横梁）
 不会写入 2D 地图，避免挡住地面通行。
 
-### 4. 清理残留进程
+### 5. 清理残留进程
 
 ```bash
 bash src/b2_gazebo/tools/clean_all.sh
@@ -248,13 +263,16 @@ direction     = 1.0
 2. 行进中支撑脚仍有 1–2 cm 残余滑移；
 3. 机身无人为起伏（稳定器固定高度）；
 4. AMCL 长时间运行后偶发漂移（约 1–2 圈后可能出现单点失败）；
-5. 大面积厂区依赖先验地图（`factory_map`），不是在线 SLAM。
+5. 大面积厂区依赖先验地图（`factory_map`），不是在线 SLAM；
+6. FAST-LIO2 没有回环闭合，多圈后会有累积漂移（仿真 IMU 为理想数据）；
+7. 3D 雷达（16 线 × 360 束 × 10 Hz）在 VM 里实际约 8.5 Hz，CPU 负载较高。
 
 ---
 
 ## 九、文档
 
 - [步态仿真实现记录](docs/步态仿真实现记录.md)：两条路线（力驱动 / 运动学）的完整调试过程、23 次迭代、每次实测数据与结论
+- [FAST-LIO2仿真建图说明](docs/FAST-LIO2仿真建图说明.md)：3D 雷达/IMU 接入、FAST-LIO2 配置、2D 投影与限制
 - [工厂场景建模说明](docs/工厂场景建模说明.md)：场景布局、生成脚本、AMCL 调参原因
 - [仿真巡检操作手册](docs/仿真巡检操作手册.md)：完整步骤、验收标准与排错
 

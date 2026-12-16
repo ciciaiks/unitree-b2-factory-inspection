@@ -48,6 +48,9 @@ install(
            scripts/trot_ik.py
            scripts/trot_vmc.py
            scripts/trot_force.py
+  scripts/b2_lio_adapter.py
+  scripts/b2_lio_map.py
+  scripts/map_tour.py
   DESTINATION lib/${PROJECT_NAME}
 )
 

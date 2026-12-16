@@ -41,6 +41,8 @@ def generate_launch_description():
     model = os.environ.get('B2_MODEL', 'mesh').strip().lower()
     if model == 'simple':
         xacro_file = os.path.join(pkg_share, 'urdf', 'b2_gazebo_simple.urdf.xacro')
+    elif model == 'walklio':
+        xacro_file = os.path.join(pkg_share, 'urdf', 'b2_gazebo_walk_lio.urdf.xacro')
     elif model in ('walk', 'walkik'):
         xacro_file = os.path.join(pkg_share, 'urdf', 'b2_gazebo_walk.urdf.xacro')
     elif model == 'b2official':
@@ -263,7 +265,7 @@ def generate_launch_description():
                 output='screen',
                 parameters=[{'use_sim_time': True, 'force_mode': False}])]),
         ]
-    elif model == 'walkik':
+    elif model in ('walkik', 'walklio'):
         t0 = 6.0
         gait_nodes = [
             TimerAction(period=t0, actions=[Node(
