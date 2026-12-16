@@ -95,7 +95,7 @@ LIO 里程计 vs 仿真真值：
       单程 18 m 时偏差 ~0.2 m；整圈（176 m）结束时 x 偏差约 1.6 m（无回环闭合）
 `
 
-与真值 actory_map（红色）的叠加对比见 docs/images/lio_map_overlay.png：
+与真值 `factory_map（红色）的叠加对比见 docs/images/lio_map_overlay.png：
 罐区、变电站、制氧站、泵房、围栏的形状都对得上，但整体有约 1.6 m 的平移漂移
 ——这是 FAST-LIO2 没有回环闭合导致的累积误差。
 

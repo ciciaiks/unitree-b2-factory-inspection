@@ -168,12 +168,16 @@ ros2 launch b2_gazebo inspection_walkik.launch.py gui:=false use_rviz:=false  # 
 
 ### 3. FAST-LIO2 建图（自己建图，不用先验地图）
 
-`ash
+```bash
 ros2 launch b2_gazebo sim_lio.launch.py                # 自动巡游建图（约 9 分钟）
 ros2 service call /save_lio_map std_srvs/srv/Trigger {}  # 保存 -> ~/b2_ws/maps/factory_map_lio.pgm/yaml
-`
+```
 
 详见 [FAST-LIO2仿真建图说明](docs/FAST-LIO2仿真建图说明.md)。
+
+> 旧方案（slam_toolbox 2D，`sim_slam.launch.py`）与新的 FAST-LIO2 方案**分别保存、互不覆盖**：
+> 本地快照在 `backups/SLAM_TOOLBOX_BASELINE_20261216/`、`backups/FASTLIO_V1_20261216/`（及同名 zip），
+> git 标签为 `slam-toolbox-baseline`、`fastlio-v1`，对照见 [两种建图方案对照](docs/两种建图方案对照.md)。
 
 ### 4. 修改场景布局
 
@@ -273,6 +277,7 @@ direction     = 1.0
 
 - [步态仿真实现记录](docs/步态仿真实现记录.md)：两条路线（力驱动 / 运动学）的完整调试过程、23 次迭代、每次实测数据与结论
 - [FAST-LIO2仿真建图说明](docs/FAST-LIO2仿真建图说明.md)：3D 雷达/IMU 接入、FAST-LIO2 配置、2D 投影与限制
+- [两种建图方案对照](docs/两种建图方案对照.md)：slam_toolbox 2D 与 FAST-LIO2 的保存位置、git 标签与运行入口
 - [工厂场景建模说明](docs/工厂场景建模说明.md)：场景布局、生成脚本、AMCL 调参原因
 - [仿真巡检操作手册](docs/仿真巡检操作手册.md)：完整步骤、验收标准与排错
 
