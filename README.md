@@ -175,6 +175,18 @@ ros2 service call /save_lio_map std_srvs/srv/Trigger {}  # 保存 -> ~/b2_ws/map
 
 详见 [FAST-LIO2仿真建图说明](docs/FAST-LIO2仿真建图说明.md)。
 
+> RViz 会自动用 `rviz/lio.rviz` 打开：**左侧 2D 栅格 `/lio_map` + 右侧累计 3D 点云 `/b2/lio/map_accum`**
+>（`/cloud_registered` 只是单帧，直接看会很稀；累计节点按 0.10 m 体素去重，每秒发布一次）。
+> 保存后的地图（`maps/factory_map_lio.*`、`factory_map_lio_3d.pcd`）可双击
+> [`docs/lio_viewer/map_viewer.html`](docs/lio_viewer/map_viewer.html) 离线查看（2D 栅格 + 3D 点云）。
+>
+> **2D 地图（v3，默认）**：`b2_lio_map` 的 `raw3d` 模式用 FAST-LIO 位姿 + **完整 3D 点云投影**
+>（世界 0.25–1.5 m 高度带内所有点标占用，带内射线标空闲；保存/显示时裁外圈并合并被围住的未知）。
+> 实测 176 m 巡游末端 LIO 仅漂 ~0.2 m，2D 重影基本消除：占用 31,215→**19,931**、未知 **33,051**（11.9%，
+> 剩余为未观测盲区）、到真值障碍距离中位数 0.70 m→**0.00 m**。
+> slam_toolbox 2D 后端仍保留（`slam_backend:=true`），但实测其 2D 扫描匹配会让位姿引入
+> ~0.85 m / 3.66° 误差，所以**默认关闭**。
+
 > 旧方案（slam_toolbox 2D，`sim_slam.launch.py`）与新的 FAST-LIO2 方案**分别保存、互不覆盖**：
 > 本地快照在 `backups/SLAM_TOOLBOX_BASELINE_20261216/`、`backups/FASTLIO_V1_20261216/`（及同名 zip），
 > git 标签为 `slam-toolbox-baseline`、`fastlio-v1`，对照见 [两种建图方案对照](docs/两种建图方案对照.md)。

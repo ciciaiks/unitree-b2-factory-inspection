@@ -42,6 +42,7 @@ install(
 
 install(
   PROGRAMS tools/gen_map_from_world.py
+           tools/make_map_viewer.py
            scripts/bumper_guard.py
            scripts/obstacle_driver.py
            scripts/trot_gait.py
@@ -50,6 +51,7 @@ install(
            scripts/trot_force.py
   scripts/b2_lio_adapter.py
   scripts/b2_lio_map.py
+  scripts/b2_lio_cloud_accum.py
   scripts/map_tour.py
   DESTINATION lib/${PROJECT_NAME}
 )

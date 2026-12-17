@@ -38,10 +38,16 @@ class B2LioAdapter(Node):
             'imu_out', '/b2/lio/imu').value)
         self.scan_out = str(self.declare_parameter(
             'scan_out', '/scan').value)
+        self.scan_body_out = str(self.declare_parameter(
+            'scan_body_out', '/scan_body').value)
+        self.lidar_offset_x = float(self.declare_parameter(
+            'lidar_offset_x', 0.34218).value)
+        self.lidar_offset_y = float(self.declare_parameter(
+            'lidar_offset_y', 0.0).value)
 
-        self.min_range = float(self.declare_parameter('min_range', 0.70).value)
-        self.scan_zmin = float(self.declare_parameter('scan_zmin', -0.05).value)
-        self.scan_zmax = float(self.declare_parameter('scan_zmax', 0.50).value)
+        self.min_range = float(self.declare_parameter('min_range', 1.00).value)
+        self.scan_zmin = float(self.declare_parameter('scan_zmin', -0.45).value)
+        self.scan_zmax = float(self.declare_parameter('scan_zmax', 0.80).value)
         self.scan_range_min = float(self.declare_parameter(
             'scan_range_min', 0.30).value)
         self.scan_range_max = float(self.declare_parameter(
@@ -51,6 +57,8 @@ class B2LioAdapter(Node):
         self.pub_cloud = self.create_publisher(PointCloud2, self.cloud_out, 10)
         self.pub_imu = self.create_publisher(Imu, self.imu_out, 20)
         self.pub_scan = self.create_publisher(LaserScan, self.scan_out, 10)
+        # body 系的 2D 扫描：给 slam_toolbox 回环后端用（它的 base_frame = body）
+        self.pub_scan_body = self.create_publisher(LaserScan, self.scan_body_out, 10)
 
         self.create_subscription(PointCloud2, self.cloud_in, self.on_cloud, 10)
         self.create_subscription(Imu, self.imu_in, self.on_imu, 50)
@@ -128,31 +136,39 @@ class B2LioAdapter(Node):
         ang_min = -math.pi
         ang_max = math.pi
         step = (ang_max - ang_min) / bins
-        ranges = np.full(bins, np.inf)
 
-        for (x, y, z) in pts:
-            if z < self.scan_zmin or z > self.scan_zmax:
-                continue
-            r = math.hypot(x, y)
-            if r < self.scan_range_min or r > self.scan_range_max:
-                continue
-            a = math.atan2(y, x)
-            k = int((a - ang_min) / step)
-            if 0 <= k < bins and r < ranges[k]:
-                ranges[k] = r
+        def make(ox, oy, frame):
+            ranges = np.full(bins, np.inf)
+            for (x, y, z) in pts:
+                if z < self.scan_zmin or z > self.scan_zmax:
+                    continue
+                rx = x - ox
+                ry = y - oy
+                r = math.hypot(rx, ry)
+                if r < self.scan_range_min or r > self.scan_range_max:
+                    continue
+                a = math.atan2(ry, rx)
+                k = int((a - ang_min) / step)
+                if 0 <= k < bins and r < ranges[k]:
+                    ranges[k] = r
+            scan = LaserScan()
+            scan.header = Header(stamp=header.stamp, frame_id=frame)
+            scan.angle_min = ang_min
+            scan.angle_max = ang_max - step
+            scan.angle_increment = step
+            scan.time_increment = 0.0
+            scan.scan_time = 0.0
+            scan.range_min = self.scan_range_min
+            scan.range_max = self.scan_range_max
+            scan.ranges = ranges.tolist()
+            scan.intensities = []
+            return scan
 
-        scan = LaserScan()
-        scan.header = header
-        scan.angle_min = ang_min
-        scan.angle_max = ang_max - step
-        scan.angle_increment = step
-        scan.time_increment = 0.0
-        scan.scan_time = 0.0
-        scan.range_min = self.scan_range_min
-        scan.range_max = self.scan_range_max
-        scan.ranges = ranges.tolist()
-        scan.intensities = []
-        self.pub_scan.publish(scan)
+        # lidar_link 系（Nav2 / 调试用）
+        self.pub_scan.publish(make(0.0, 0.0, header.frame_id))
+        # body 系（= IMU/base_link 系，slam_toolbox 回环后端用）
+        self.pub_scan_body.publish(
+            make(self.lidar_offset_x, self.lidar_offset_y, 'body'))
 
     # ---------------- IMU ----------------
     def on_imu(self, msg: Imu):
