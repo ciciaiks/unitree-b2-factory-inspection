@@ -20,7 +20,7 @@
 | 导航 | Nav2（AMCL + NavFn + DWB） |
 | 巡检 | `b2_patrol`：按点位循环导航 → 到点环视 360° → 记录 CSV 日志 |
 | 场景 | 60 m × 44 m 室外厂区，166+ 个静态模型 |
-| 步态 | 对角小跑（trot），运动学驱动 + 足端世界坐标锚定 |
+| 步态 | 对角小跑（trot），运动学驱动 + 支撑期 x/y 二维世界坐标锚定 |
 
 ### 主要特性
 
@@ -30,9 +30,10 @@
 - **厂区内部巡检**：巡检点位于围堰 / 围栏**内部**、设备跟前，机器狗从道路开到门口进入厂区后拍照；
   围堰和围栏南侧都留了 3–4 m 开口。
 - **B2 步态**：摆动相用「三点 Hermite（起落点速度为零）+ 五点关键点样条（抬腿曲线）」，
-  支撑相用**实测关节角 FK 闭环 + 世界坐标锚定**（计划落地/抬脚是同一个世界点）。
-- **转弯侧向步**：除前后步幅外加入 `dy = wz·hip_x·T` 的侧向步（髋外摆实现），机身保持水平。
-- **暂停/恢复连续**：暂停后保持相位与姿态，重新给指令时从暂停姿态继续，而不是复位站姿。
+  支撑相用 **x/y 二维世界坐标锚定**；摆动终点 = 下一段支撑起点、支撑终点 = 摆动起点，
+  `/joint_states` 100 Hz 驱动相位，`/odom` 位姿用 twist 外推，默认关闭会扰动目标的 FK 反馈。
+- **转弯侧向步**：除前后步幅外加入 `dy = wz·hip_x·T` 的侧向步（髋外摆实现，支撑期 y 也锚定），机身保持水平。
+- **暂停/恢复连续**：暂停后保持相位与姿态；恢复时支撑腿按实测足端重新锚定，而不是沿用旧锚点。
 - **AMCL 适配大场地**：alpha 0.2→0.02（最终 0.002），关闭 recovery，增加不对称地标。
 - **完整调试工具**：`tools/` 下有足端世界坐标追踪、支撑期静止性统计、周期估计、几何标定等脚本。
 
@@ -54,7 +55,7 @@
  ┌───────────────▼──────────── 仿真层（Gazebo 11）─────────────────────┐
  │  factory.world ── 酸罐区 / 变电站 / 制氧站 / 管廊 / 泵房 / 道路 / 标识  │
  │  b2_gazebo_walk.urdf.xacro                                         │
- │    ├─ planar_move（200 Hz，/cmd_vel_safe → 机身位姿 + odom/TF）       │
+ │    ├─ planar_move（/cmd_vel_safe → 机身位姿 + odom/TF）              │
  │    ├─ b2_planar_stabilizer（只做 roll/pitch 水平，kinematic_level）    │
  │    ├─ gazebo_ros2_control（12 关节位置控制）                          │
  │    └─ 官方 B2 网格 + 2D 激光雷达                                       │
@@ -68,11 +69,12 @@
 |---|---|
 | 相位/步态 | 小跑，`duty=0.50`，相位偏移 FL 0、RR 0、FR 0.5、RL 0.5 |
 | 步幅自适应 | `f = duty·v/max_step`，保证步幅恒为 `max_step`（0.3 m/s → 0.75 Hz） |
-| 摆动相轨迹 | x：三次 Hermite（两端速度 0）；z：五点关键点 Catmull-Rom 样条，抬腿 0.04 m |
-| 支撑相 | 世界坐标锚定（落地瞬间记录世界 x，支撑期反解回机身系）+ 实测关节角 FK 闭环（kp 1.0） |
+| 更新频率 | 每个 `/joint_states`（100 Hz）回调推进相位（用消息仿真时间戳）；`/odom` 20 Hz 用 twist 外推到当前时刻 |
+| 摆动相轨迹 | x/y：三次 Hermite（两端速度 0）；z：五点关键点 Catmull-Rom 样条，抬腿 0.04 m |
+| 支撑相 | **x/y 世界坐标锚定**（锚点由摆动的最后一个目标点给出，支撑期反解回机身系）；默认关闭 FK 反馈 |
 | 关节角约定 | URDF 小腿角是相对大腿的：`q_calf = a2 − a1`（`baked_stance=False`） |
-| 转弯 | 侧向步 `dy = −wz·x`、前后步幅 `dx = (v + wz·y)·T`，换算成髋外摆 |
-| 暂停/恢复 | 保持相位、锚点与当前姿态，`prep` 阶段不再回中立位 |
+| 转弯 | 侧向步 `dy = −wz·x`、前后步幅 `dx = (v + wz·y)·T`，换算成髋外摆；支撑期 y 也按世界锚点反解 |
+| 暂停/恢复 | 保持相位、锚点与当前姿态；恢复时支撑腿按实测足端重新锚定 |
 | 姿态稳定 | 稳定器 `kinematic_level=true`、`sway_gain=0`（不做重心摆动，只摆正 roll/pitch） |
 
 ---
@@ -91,7 +93,7 @@ src/
 │   │   ├── inspection_walkik.launch.py # 场景 + 步态 + Nav2 + 四点巡检
 │   │   ├── sim.launch.py / sim_nav.launch.py / inspection.launch.py
 │   │   └── sim_slam.launch.py / sim_go2.launch.py / sim_physical.launch.py ...
-│   ├── scripts/trot_ik.py    # 步态节点（相位/轨迹/IK/FK 反馈）
+│   ├── scripts/trot_ik.py    # 步态节点（相位/轨迹/IK/世界锚定）
 │   ├── scripts/b2_lio_adapter.py # 3D 雷达/IMU 适配（补 time/ring，生成 /scan）
 │   ├── scripts/b2_lio_map.py     # LIO 位姿 + /scan → 2D 占用栅格
 │   ├── scripts/map_tour.py       # 自动巡游建图
@@ -108,7 +110,7 @@ src/
 └── maps/                     # 实机地图
 
 docs/
-├── 步态仿真实现记录.md        # 步态调试全过程（23 节，含每次实测数据）
+├── 步态仿真实现记录.md        # 步态调试全过程（25 节，含每次实测数据）
 ├── 工厂场景建模说明.md        # 场景/地图生成方法与布局
 ├── 仿真巡检操作手册.md        # 仿真巡检完整步骤与排错
 └── 仿真学习记录.md
@@ -225,8 +227,8 @@ max_step      = 0.20 m       # 0.3 m/s 时步频 0.75 Hz
 step_lift     = 0.04 m
 stand_z       = -0.50        # 膝关节内角约 91°
 baked_stance  = False        # 小腿角 = 相对大腿（关节角约定）
-world_anchor  = True         # 支撑期世界坐标锚定
-fk_feedback   = True         # 实测关节角闭环，kp = 1.0
+world_anchor  = True         # 支撑期 x/y 二维世界坐标锚定
+fk_feedback   = False        # 默认关闭；开启会用实测误差改写支撑目标
 prep_time     = 0.05 s
 direction     = 1.0
 ```
@@ -267,7 +269,7 @@ direction     = 1.0
 机身速度   0.300 m/s（与指令一致）
 步频       0.74 Hz（1.345 s 周期）
 抬腿       0.039 m（指令 0.04）
-支撑期     足端世界 x 漂移 ~6 mm / 0.65 s
+支撑期     足端世界 x 漂移 ~3–6 mm / 0.65 s（目标 0；由关节跟踪带宽决定）
 姿态       roll/pitch = 0.000，z 恒定 0.505
 ```
 

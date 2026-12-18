@@ -146,7 +146,7 @@ class TrotIK(Node):
         self.declare_parameter('out_topic', '/joint_targets')
         self.declare_parameter('stride_scale', 1.0)   # 步幅标定系数
         self.declare_parameter('world_anchor', True)  # 支撑期按世界坐标锚定
-        self.declare_parameter('fk_feedback', True)   # 用实测关节角闭环修正足端世界位置
+        self.declare_parameter('fk_feedback', False)  # 默认关闭：支撑目标必须保持世界点不动，不能被反馈改写
         self.declare_parameter('fk_feedback_kp', 1.0)  # 运动学模式设为 False   # 足端高度配平（修正横滚）   # 髋外张角（加宽站姿）   # 髋关节横滚反馈增益
         self.declare_parameter('gait_pattern', 'trot')   # trot | crawl   # 起步前归位站姿的时长 s
         self.declare_parameter('body_mass', 74.0)
@@ -234,7 +234,14 @@ class TrotIK(Node):
         self.by = 0.0
         self.byaw = 0.0
         self.have_odom = False
+        # 最近一次 /odom 的位姿与 twist：支撑目标要用它外推到 100 Hz
+        self._odom_t = None
+        self._odom_pose = None
+        self._odom_vx = 0.0
+        self._odom_vy = 0.0
+        self._odom_wz = 0.0
         self.land_world = {leg: None for leg in LEGS}
+        self.swing_world = {leg: None for leg in LEGS}
         self.land_x = {leg: 0.0 for leg in LEGS}
         self.have_land_x = {leg: False for leg in LEGS}
         self.body_z = 0.52
@@ -251,6 +258,8 @@ class TrotIK(Node):
         self.stance_x = {leg: 0.0 for leg in LEGS}
         self.swing_x0 = {leg: 0.0 for leg in LEGS}
         self.swing_z0 = {leg: -0.435 for leg in LEGS}
+        self.swing_yo0 = {leg: 0.0 for leg in LEGS}
+        self.last_yo = {leg: 0.0 for leg in LEGS}
         self.integral = [0.0] * 12
 
         self.pub = self.create_publisher(
@@ -262,7 +271,9 @@ class TrotIK(Node):
         self.create_subscription(Odometry, '/odom', self._on_odom, 10)
         self.create_subscription(JointState, '/joint_states',
                                  self._on_joint_state, 10)
-        self.create_timer(1.0 / self.rate, self._tick)
+        # 不创建 ROS 定时器：本机 /clock 只有 10 Hz，仿真时间定时器会把 100 Hz 的
+        # 步态更新拖成 10 Hz。改为在每个 /joint_states（100 Hz，带仿真时间戳）回调里
+        # 推进一拍，目标以 100 Hz 发布，相位用消息时间戳推进。
 
         self.get_logger().info(
             'trot_ik: %.0fHz duty=%.2f freq=%.1f stand_z=%.3f lift=%.3f '
@@ -290,6 +301,11 @@ class TrotIK(Node):
         cosy = 1.0 - 2.0 * (q.y * q.y + q.z * q.z)
         self.byaw = math.atan2(siny, cosy)
         self.have_odom = True
+        self._odom_t = msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9
+        self._odom_pose = (self.bx, self.by, self.byaw)
+        self._odom_vx = tw.linear.x
+        self._odom_vy = tw.linear.y
+        self._odom_wz = tw.angular.z
 
     def _on_joint_state(self, msg):
         for i, name in enumerate(JOINT_ORDER):
@@ -300,23 +316,43 @@ class TrotIK(Node):
                 if k < len(msg.velocity):
                     self.qd[i] = msg.velocity[k]
         self.have_js = True
+        stamp = msg.header.stamp
+        sim_now = stamp.sec + stamp.nanosec * 1e-9
+        if sim_now <= 0.0:
+            sim_now = self.get_clock().now().nanoseconds / 1e9
+        self._tick(sim_now)
 
     # ---------- 主循环 ----------
-    def _tick(self):
+    def _tick(self, sim_now=None):
         stale = True
         if self.last_cmd is not None:
-            dt = (self.get_clock().now() - self.last_cmd).nanoseconds / 1e9
-            stale = dt > self.cmd_timeout
+            cmd_age = (self.get_clock().now() - self.last_cmd).nanoseconds / 1e9
+            stale = cmd_age > self.cmd_timeout
 
-        # 真实时间步长（定时器可能抖动/掉帧）
-        now = self.get_clock().now()
+        # 相位步长用 /joint_states 的仿真时间戳，避免被 10 Hz 的 /clock 量化
+        if sim_now is None:
+            sim_now = self.get_clock().now().nanoseconds / 1e9
         if self._last_tick is None:
-            self._last_tick = now
             dt = 1.0 / self.rate
         else:
-            dt = (now - self._last_tick).nanoseconds / 1e9
-            dt = min(max(dt, 0.0), 0.1)
-            self._last_tick = now
+            dt = min(max(sim_now - self._last_tick, 0.0), 0.1)
+        self._last_tick = sim_now
+        # /odom 只有 20 Hz；用最近一次位姿 + twist 外推到当前 /joint_states 时刻。
+        # 否则支撑脚的目标相对位置会每 50 ms 跳一次，0.3 m/s 下就是 1.5 cm 的滑移。
+        if self.have_odom and self._odom_pose is not None:
+            odt = sim_now - self._odom_t
+            if odt < 0.0:
+                odt = 0.0
+            x0, y0, yaw0 = self._odom_pose
+            if odt <= 0.25:
+                ym = yaw0 + 0.5 * self._odom_wz * odt
+                vxw = math.cos(ym) * self._odom_vx - math.sin(ym) * self._odom_vy
+                vyw = math.sin(ym) * self._odom_vx + math.cos(ym) * self._odom_vy
+                self.bx = x0 + vxw * odt
+                self.by = y0 + vyw * odt
+                self.byaw = yaw0 + self._odom_wz * odt
+            else:
+                self.bx, self.by, self.byaw = x0, y0, yaw0
 
         vx = 0.0 if stale else self.vx
         speed = abs(vx) if not stale else 0.0
@@ -384,6 +420,47 @@ class TrotIK(Node):
             self.prep_left -= dt
             if self.prep_left <= 0.0:
                 self.gait_state = 'walk'
+                # 第一次起步：归位站姿已经完成，用此刻的实际足端位置建立锚点。
+                # 这样第一段支撑不再落到"标称步幅"分支，也不会在刚落地时滑步。
+                if not self.ever_walked and self.have_odom:
+                    c = math.cos(self.byaw)
+                    sn = math.sin(self.byaw)
+                    for leg in LEGS:
+                        b0 = BASE[leg]
+                        ax0, az0 = leg_fk(self.q[b0 + 1], self.q[b0 + 2],
+                                          self.leg_len, self.baked_stance)
+                        hx, hy = HIP_XY[leg]
+                        wx = self.bx + (hx + ax0) * c - hy * sn
+                        wy = self.by + (hx + ax0) * sn + hy * c
+                        self.land_world[leg] = (wx, wy)
+                        self.swing_world[leg] = (wx, wy)
+                        self.swing_x0[leg] = ax0
+                        self.swing_yo0[leg] = 0.0
+                        self.last_yo[leg] = 0.0
+                        self.swing_z0[leg] = az0
+                        self.land_x[leg] = wx
+                        self.have_land_x[leg] = True
+                elif self.have_odom:
+                    # 暂停后恢复：仍在支撑相的腿用当前实测足端重新锚定，
+                    # 避免恢复瞬间用暂停前的旧锚点把脚拉回去。
+                    c = math.cos(self.byaw)
+                    sn = math.sin(self.byaw)
+                    for leg in LEGS:
+                        ph0 = (self.phase + self.phase_offset[leg]) % 1.0
+                        if ph0 >= self.duty:
+                            continue          # 摆动中的腿继续原摆动轨迹
+                        b0 = BASE[leg]
+                        ax0, az0 = leg_fk(self.q[b0 + 1], self.q[b0 + 2],
+                                          self.leg_len, self.baked_stance)
+                        hx, hy = HIP_XY[leg]
+                        wy_foot = hy + self.last_yo[leg]
+                        wx = self.bx + (hx + ax0) * c - wy_foot * sn
+                        wy = self.by + (hx + ax0) * sn + wy_foot * c
+                        self.land_world[leg] = (wx, wy)
+                        self.swing_x0[leg] = ax0
+                        self.swing_yo0[leg] = self.last_yo[leg]
+                        self.land_x[leg] = wx
+                        self.have_land_x[leg] = True
             moving = False          # 归位期间不迈步，四腿压回标准站姿
         elif self.gait_state == 'walk':
             moving = True
@@ -448,7 +525,22 @@ class TrotIK(Node):
                 # 相位跨越：支撑→摆动（记录抬腿基准），摆动→支撑（记录落脚点）
                 if pph < self.duty <= ph:
                     self.swing_z0[leg] = act_z
-                    self.swing_x0[leg] = act_x
+                    # 摆动起点 = 支撑期最后一个目标点（世界坐标保持不变）。
+                    # 不再使用"实测足端"，否则目标会先跳到实测点再前摆，看起来向后一蹭。
+                    if (self.world_anchor and self.have_odom
+                            and self.land_world[leg] is not None):
+                        hx, hy = HIP_XY[leg]
+                        c = math.cos(self.byaw)
+                        sn = math.sin(self.byaw)
+                        dx = self.land_world[leg][0] - self.bx
+                        dy = self.land_world[leg][1] - self.by
+                        fx_body = dx * c + dy * sn
+                        fy_body = -dx * sn + dy * c
+                        self.swing_x0[leg] = fx_body - hx
+                        self.swing_yo0[leg] = fy_body - hy
+                    else:
+                        self.swing_x0[leg] = act_x
+                        self.swing_yo0[leg] = -0.5 * leg_step_y(leg)
                 if ph < pph:      # 相位回绕 = 进入支撑相（刚落地）
                     if self.have_odom:
                         hx, hy = HIP_XY[leg]
@@ -456,10 +548,12 @@ class TrotIK(Node):
                         sn = math.sin(self.byaw)
                         self.land_x[leg] = self.bx + (hx + act_x) * c - hy * sn
                         self.have_land_x[leg] = True
-                    # 用摆动相终点作为支撑相起点，保证轨迹连续
-                    self.stance_x[leg] = self.swing_x0[leg] + leg_step(leg)
-                    # 记录落地点的世界坐标：支撑期就钉在这个点上
-                    if self.have_odom:
+                    # 落地点 = 摆动相最后一个目标点（世界坐标），保证"运动终点 =
+                    # 下一刻起点"，而不是按当前机身位置重新算出一个偏移点。
+                    sw = self.swing_world[leg]
+                    if sw is not None:
+                        self.land_world[leg] = sw
+                    elif self.have_odom:
                         hx, hy = HIP_XY[leg]
                         fx_body = hx + leg_step(leg) * 0.5
                         c = math.cos(self.byaw)
@@ -467,6 +561,8 @@ class TrotIK(Node):
                         self.land_world[leg] = (
                             self.bx + fx_body * c - hy * sn,
                             self.by + fx_body * sn + hy * c)
+                    # 用摆动相终点作为支撑相起点，保证轨迹连续
+                    self.stance_x[leg] = self.swing_x0[leg] + leg_step(leg)
             self.prev_ph[leg] = ph
 
             # 横滚配平：低的一侧压得更深，把机身顶回来
@@ -476,45 +572,78 @@ class TrotIK(Node):
                 trim = sy * self.roll_trim * self.roll
                 trim = max(-0.05, min(0.05, trim))
 
+            yo = 0.0
+            is_swing = False
             if not moving and self.ever_walked:
                 # 停下后保持当前姿态（真实机器狗停下时不会把腿收回中立位）
                 fx, fz = self.last_fx[leg], self.last_fz[leg]
+                yo = self.last_yo[leg]
             elif not moving:
                 fx, fz = 0.0, stand_eff - trim
+                yo = 0.0
             elif ph < self.duty:
-                # 支撑相：优先按"世界坐标锚定"——落地瞬间记住脚的绝对位置，
-                # 之后每拍把它反解回机身系。这样落地/抬脚是同一个世界点，不会往后拖。
+                # 支撑相：x/y 都用世界坐标锚定（只锚 x 时，转弯会因 y 不固定
+                # 而让足端目标沿弧线漂移，看起来向后/侧滑）。
                 s = ph / self.duty
                 self._stance_ticks += 1
                 wx = self.land_world[leg]
+                # 任何情况下进入支撑都必须有锚点：若没有（例如中途启动），用当前
+                # 实际足端位置作为锚点，绝不退回"标称步幅"让脚在地面上向后扫。
+                if self.world_anchor and self.have_odom and wx is None:
+                    hx, hy = HIP_XY[leg]
+                    c = math.cos(self.byaw)
+                    sn = math.sin(self.byaw)
+                    self.land_world[leg] = (
+                        self.bx + (hx + act_x) * c - hy * sn,
+                        self.by + (hx + act_x) * sn + hy * c)
+                    self.land_x[leg] = self.land_world[leg][0]
+                    self.have_land_x[leg] = True
+                    wx = self.land_world[leg]
                 if self.world_anchor and self.have_odom and wx is not None:
                     dx = wx[0] - self.bx
                     dy = wx[1] - self.by
                     c = math.cos(self.byaw)
                     sn = math.sin(self.byaw)
-                    fx_body = dx * c + dy * sn
                     hx, hy = HIP_XY[leg]
+                    fx_body = dx * c + dy * sn
+                    fy_body = -dx * sn + dy * c
                     fx = fx_body - hx
-                    # 限幅：世界锚点若因 odom 不同步跑到很远，宁可滑一步也不要把腿拉直
-                    lim = max(0.10, abs(leg_step(leg)) * 0.75)
+                    yo = fy_body - hy
+                    # 限幅只防 odom 严重不同步把腿拉直。正常支撑期足端相对机身要从
+                    # +S/2 扫到 -S/2，起步第一段支撑还要从 0 扫到 -S；原 0.75 倍限幅
+                    # 会在多走一点（或起步第一段）时把锚点截断，导致脚在地上向后蹭。
+                    lim = max(0.12, abs(leg_step(leg)) * 1.5)
                     if abs(fx) > lim:
                         fx = math.copysign(lim, fx)
                     self._anchor_hits += 1
                 elif self.anchor_measured:
                     fx = self.stance_x[leg] - leg_step(leg) * s
+                    yo = leg_step_y(leg) * (0.5 - s)
                 else:
                     fx = leg_step(leg) * (0.5 - s)      # 标称：从 +step/2 退到 -step/2
+                    yo = leg_step_y(leg) * (0.5 - s)
                 fz = stand_eff - trim
             else:
+                is_swing = True
                 # 摆动相：
-                #   x 用三次 Hermite（起落点速度为 0，落地不打滑、起步不甩）
-                #   z 用 sin²（起落点垂直速度为 0，落地柔和）
+                #   x/y 用三次 Hermite（起落点速度为 0，落地不打滑、起步不甩）
+                #   z 用平滑曲线（起落点垂直速度为 0，落地柔和）
                 s = (ph - self.duty) / (1.0 - self.duty)
                 S = leg_step(leg)
                 hermit = 3.0 * s * s - 2.0 * s * s * s
-                x_start = self.swing_x0[leg]   # 用实测抬脚点，保证摆动相连续（不先向后蹭）
+                x_start = self.swing_x0[leg]   # 支撑末世界点，摆动从此点连续前摆
                 fx = x_start + (S * 0.5 - x_start) * hermit
                 fz = stand_eff + self.step_lift * swing_lift(s)
+                gy = 0.5 * leg_step_y(leg)
+                yo = self.swing_yo0[leg] + (gy - self.swing_yo0[leg]) * hermit
+            if is_swing and self.have_odom:
+                # 记录摆动目标的世界位置（x/y），落地时直接当成下一段支撑锚点
+                hx, hy = HIP_XY[leg]
+                c = math.cos(self.byaw)
+                sn = math.sin(self.byaw)
+                self.swing_world[leg] = (
+                    self.bx + (hx + fx) * c - (hy + yo) * sn,
+                    self.by + (hx + fx) * sn + (hy + yo) * c)
 
             # 闭环修正：用实测关节角反解出的足端世界 x，与落地点比较
             if (self.fk_feedback and moving and self.have_odom
@@ -528,18 +657,11 @@ class TrotIK(Node):
 
             self.last_fx[leg] = fx
             self.last_fz[leg] = fz
+            self.last_yo[leg] = yo
             fx_leg[leg] = fx
             if leg == 'FL':
                 self.dbg_fx = fx
             fz_leg[leg] = fz
-            # 侧向步：绕机身中心转弯时，足端在机身系里同时有 x 和 y 方向运动
-            yo = 0.0
-            if moving:
-                if ph < self.duty:
-                    yo = leg_step_y(leg) * (0.5 - ph / self.duty)
-                else:
-                    sw = (ph - self.duty) / (1.0 - self.duty)
-                    yo = leg_step_y(leg) * (-0.5 + sw)
             q1, q2 = leg_ik(fx, fz, self.leg_len, self.baked_stance)
             b = BASE[leg]
             sgn = 1.0 if leg in ('FL', 'RL') else -1.0

@@ -305,6 +305,7 @@ def generate_launch_description():
                              'out_topic': '/forward_position_controller/commands',
                              'direction': 1.0,
                              'world_anchor': True,
+                             'fk_feedback': False,
                              'cmd_topic': '/cmd_vel'}])]),
         ]
     elif model == 'walk':
