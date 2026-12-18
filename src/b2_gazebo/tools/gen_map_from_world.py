@@ -4,11 +4,12 @@
 用途：不搭 SLAM 也能先跑通导航——用和仿真场景完全一致的地图做 AMCL 定位。
 
   ros2 run b2_gazebo gen_map_from_world.py \
-      --world $(ros2 pkg prefix b2_gazebo)/share/b2_gazebo/worlds/inspection.world \
+      --world $(ros2 pkg prefix b2_gazebo)/share/b2_gazebo/worlds/factory.world \
       --out-dir $(ros2 pkg prefix b2_gazebo)/share/b2_gazebo/maps \
-      --name inspection_map
+      --name factory_map \
+      --room -30 30 -22 22 --margin 1.5
 
-生成 inspection_map.pgm + inspection_map.yaml（分辨率 0.05 m，原点 -11,-8）。
+生成 factory_map.pgm + factory_map.yaml（分辨率 0.05 m，场地 60 m × 44 m）。
 
 约定：
   - 只处理 <static>true</static> 的 model；
@@ -123,7 +124,7 @@ def collect_obstacles(world_path, max_height=1.5):
         if static is None or static.strip().lower() not in ('1', 'true'):
             continue
         name = model.get('name', '')
-        # 动态障碍物不写进静态地图（它们由 obstacle_driver.py 在运行时移动）
+        # 动态/非静态模型不写进静态地图
         if name.startswith('dyn_'):
             continue
         mx, my, mz, roll, pitch, yaw = _floats(
@@ -173,12 +174,12 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--world', required=True, help='world 文件路径')
     ap.add_argument('--out-dir', required=True, help='输出目录')
-    ap.add_argument('--name', default='inspection_map', help='地图文件名（不含扩展名）')
+    ap.add_argument('--name', default='factory_map', help='地图文件名（不含扩展名）')
     ap.add_argument('--resolution', type=float, default=0.05, help='分辨率 m/px')
-    ap.add_argument('--room', nargs=4, type=float, default=[-10.0, 10.0, -7.0, 7.0],
+    ap.add_argument('--room', nargs=4, type=float, default=[-30.0, 30.0, -22.0, 22.0],
                     metavar=('XMIN', 'XMAX', 'YMIN', 'YMAX'),
                     help='房间自由区域范围')
-    ap.add_argument('--margin', type=float, default=1.0, help='地图外扩边距 m')
+    ap.add_argument('--margin', type=float, default=1.5, help='地图外扩边距 m')
     ap.add_argument('--max-height', type=float, default=1.5,
                     help='低于此高度的碰撞体才写入地图（架空管道/管廊不挡路）')
     args = ap.parse_args(argv)

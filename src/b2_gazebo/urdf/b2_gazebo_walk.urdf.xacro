@@ -1,8 +1,8 @@
 <?xml version="1.0"?>
 <!--
-  B2 仿真模型 · 步态版（视觉步态）
+  B2 仿真模型 · 最终步态版 walkik（2D 雷达 + trot_ik 步态）
 
-  与 b2_gazebo.urdf.xacro（刚性滑动版）的唯一区别：
+  相对固定关节的刚性底盘版：
     - 12 个腿关节由 fixed 改回 revolute，交给 gazebo_ros2_control 做位置控制；
     - 腿的碰撞体去掉（只保留视觉），避免摆动时和地面打架；
     - 全部连杆 gravity=false，模型靠 planar_move 维持位姿。
@@ -12,7 +12,7 @@
 
   注意：这是视觉步态，足端不产生推进力。真正的物理步态需要力矩控制 + 状态估计。
 
-  启动：ros2 launch b2_gazebo sim_walk.launch.py
+  启动：ros2 launch b2_gazebo sim_walkik.launch.py
 -->
 <robot name="b2" xmlns:xacro="http://www.ros.org/wiki/xacro">
 

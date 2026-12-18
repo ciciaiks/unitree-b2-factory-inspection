@@ -24,7 +24,7 @@ ros2 launch b2_patrol patrol.launch.py loops:=2
 ros2 launch b2_patrol patrol.launch.py waypoints_file:=/abs/path/waypoints.yaml
 ```
 
-配合仿真的一键入口在 `b2_gazebo`：`ros2 launch b2_gazebo inspection.launch.py`。
+配合仿真的一键入口在 `b2_gazebo`：`ros2 launch b2_gazebo inspection_walkik.launch.py`。
 
 ## 参数
 
@@ -51,7 +51,8 @@ waypoints:
     spin: true
 ```
 
-与 `b2_gazebo/worlds/inspection.world` 里四个巡检柜（A 红 / B 绿 / C 蓝 / D 黄）对应，巡检位在柜前 1.1 m。
+与 `b2_gazebo/worlds/factory.world` 里的酸罐区、变电站、制氧站、泵房管廊对应；
+实际坐标见 `config/waypoints.yaml`。
 
 ## 状态机
 

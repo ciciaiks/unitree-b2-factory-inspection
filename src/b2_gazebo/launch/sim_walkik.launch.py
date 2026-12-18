@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""网格版 B2 + 爬行步态（最终演示方案）
+"""网格版 B2 + trot 步态（最终步态演示）
 
 启动：
   ros2 launch b2_gazebo sim_walkik.launch.py
@@ -9,7 +9,7 @@
 说明：
   - 模型用官方 B2 网格（b2_description/meshes），外观与实机一致；
   - 机身由 planar_move 按 /cmd_vel 平稳驱动；
-  - 四条腿按爬行步态运动（一次一条腿），支撑期足端在世界系静止；
+  - 对角小跑（trot），支撑期足端 x/y 世界坐标锚定；
   - 步频随速度自适应，停下保持姿态。
 """
 

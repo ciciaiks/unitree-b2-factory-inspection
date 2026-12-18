@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""2D 占用栅格：三种数据源
+"""2D 占用栅格：多种数据源（最终启动只用 raw3d；其余为早期实验模式）
 
 map_source = 'raw'   （原始模式）
     /scan + FAST-LIO /Odometry 自己做射线投射；用 log-odds 概率占据。
@@ -10,10 +10,10 @@ map_source = 'raw3d'（推荐：FAST-LIO 位姿 + 完整 3D 点云投影）
     用带内点的 2D 射线标自由空间（低矮物体后面能被上方射线判空），占用优先，
     不依赖 2D 后端，不给 LIO 位姿引入额外误差。
 
-map_source = 'slam'  （回环后端 /map 镜像）
+map_source = 'slam'  （历史实验：回环后端 /map 镜像）
     订阅 slam_toolbox 的 /map，转存到 /lio_map 并提供保存服务。
 
-map_source = 'slam3d'（推荐：文档式 3D 点云投影 + 回环位姿）
+map_source = 'slam3d'（历史实验：3D 点云投影 + 回环位姿）
     订阅 /cloud_registered（完整 3D 点云，camera_init 系），
     用 slam_toolbox 发布的 map -> camera_init 回环位姿变换到 map 系；
     高度带（默认世界 0.25~1.5 m）内的所有点都标为占用（不再只取每条射线最近点），

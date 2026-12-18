@@ -1,22 +1,19 @@
 #!/usr/bin/env python3
-"""工厂场景 + B2 模拟 + FAST-LIO2 建图（方案 A + 回环后端）
+"""工厂场景 + B2 walklio 模型 + FAST-LIO2 建图（最终方案）
 
 启动：
-  ros2 launch b2_gazebo sim_lio.launch.py                     # 自动巡游建图（带回环）
+  ros2 launch b2_gazebo sim_lio.launch.py                     # 自动巡游建图（约 9 分钟）
   ros2 launch b2_gazebo sim_lio.launch.py gui:=false use_rviz:=false
   ros2 launch b2_gazebo sim_lio.launch.py tour:=false         # 手动键盘开
-  ros2 launch b2_gazebo sim_lio.launch.py slam_backend:=false # 关闭回环，回到原始 LIO 2D
 
 链路：
   walklio 模型（3D 16 线雷达 + 200 Hz IMU）
     /b2/lio/points_raw, /b2/lio/imu_raw
-      -> b2_lio_adapter（补 intensity/time/ring；生成 /scan 和 body 系 /scan_body）
+      -> b2_lio_adapter（补 intensity/time/ring；生成 /scan 等）
         -> FAST-LIO2（/Odometry, /cloud_registered, TF camera_init->body）
           -> b2_lio_cloud_accum（/cloud_registered -> 累计 3D /b2/lio/map_accum）
-          -> slam_toolbox（slam_backend:=true，默认）：/scan_body + LIO odom
-               -> 回环闭合 + 位姿图 + 概率栅格 /map
-               -> b2_lio_map（map_source:=slam）转成 /lio_map 并提供 /save_lio_map
-          -> 或 b2_lio_map（slam_backend:=false）：原始 log-odds 栅格 /lio_map
+          -> b2_lio_map（map_source=raw3d）：LIO 位姿 + 完整 3D 点云投影 -> /lio_map
+               并提供 /save_lio_map
 
 保存地图：
   ros2 service call /save_lio_map std_srvs/srv/Trigger {}
@@ -31,7 +28,7 @@ from ament_index_python.packages import get_package_share_directory  # noqa: E40
 from launch import LaunchDescription  # noqa: E402
 from launch.actions import (  # noqa: E402
     DeclareLaunchArgument, IncludeLaunchDescription, TimerAction)
-from launch.conditions import IfCondition, UnlessCondition  # noqa: E402
+from launch.conditions import IfCondition  # noqa: E402
 from launch.launch_description_sources import PythonLaunchDescriptionSource  # noqa: E402
 from launch.substitutions import LaunchConfiguration  # noqa: E402
 from launch_ros.actions import Node  # noqa: E402
@@ -52,9 +49,6 @@ def generate_launch_description():
                               description='是否启动自动巡游（false 时用键盘遥控）'),
         DeclareLaunchArgument('map_dir', default_value=os.path.expanduser('~/b2_ws/maps')),
         DeclareLaunchArgument('map_name', default_value='factory_map_lio'),
-        DeclareLaunchArgument(
-            'slam_backend', default_value='false',
-            description='slam_toolbox 2D 回环后端（默认关闭；默认用 FAST-LIO 位姿 + 完整 3D 点云投影建 2D 图）'),
     ]
 
     sim = IncludeLaunchDescription(
@@ -107,32 +101,12 @@ def generate_launch_description():
         'map_name': LaunchConfiguration('map_name'),
     }
 
-    mapper_slam = Node(
-        package='b2_gazebo',
-        executable='b2_lio_map.py',
-        name='b2_lio_map',
-        output='screen',
-        parameters=[dict(mapper_common, map_source='slam3d')],
-        condition=IfCondition(LaunchConfiguration('slam_backend')),
-    )
-
-    mapper_raw = Node(
+    mapper = Node(
         package='b2_gazebo',
         executable='b2_lio_map.py',
         name='b2_lio_map',
         output='screen',
         parameters=[dict(mapper_common, map_source='raw3d')],
-        condition=UnlessCondition(LaunchConfiguration('slam_backend')),
-    )
-
-    slam_backend = Node(
-        package='slam_toolbox',
-        executable='async_slam_toolbox_node',
-        name='slam_toolbox',
-        output='screen',
-        parameters=[os.path.join(pkg_share, 'config', 'slam_toolbox_lio.yaml'),
-                    {'use_sim_time': True}],
-        condition=IfCondition(LaunchConfiguration('slam_backend')),
     )
 
     cloud_accum = Node(
@@ -161,7 +135,7 @@ def generate_launch_description():
         TimerAction(period=3.0, actions=[rviz]),
         TimerAction(period=10.0, actions=[adapter]),
         TimerAction(period=12.0, actions=[fastlio]),
-        TimerAction(period=14.0, actions=[mapper_slam, mapper_raw]),
-        TimerAction(period=16.0, actions=[cloud_accum, slam_backend]),
+        TimerAction(period=14.0, actions=[mapper]),
+        TimerAction(period=16.0, actions=[cloud_accum]),
         TimerAction(period=21.0, actions=[tour]),
     ])

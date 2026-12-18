@@ -37,24 +37,17 @@ def generate_launch_description():
     pkg_share = get_package_share_directory('b2_gazebo')
     desc_share = get_package_share_directory('b2_description')
 
-    # 模型选择：mesh（默认）/ simple（纯基本体）/ walk（视觉步态）/ physical（真实步态）
-    model = os.environ.get('B2_MODEL', 'mesh').strip().lower()
-    if model == 'simple':
-        xacro_file = os.path.join(pkg_share, 'urdf', 'b2_gazebo_simple.urdf.xacro')
-    elif model == 'walklio':
+    # 最终版本只保留两个模型：
+    #   walkik  = 关节步态 + 2D 雷达（巡检/步态演示）
+    #   walklio = 关节步态 + 16 线 3D 雷达 + IMU（FAST-LIO 建图）
+    model = os.environ.get('B2_MODEL', 'walkik').strip().lower()
+    if model == 'walklio':
         xacro_file = os.path.join(pkg_share, 'urdf', 'b2_gazebo_walk_lio.urdf.xacro')
-    elif model in ('walk', 'walkik'):
+    elif model == 'walkik':
         xacro_file = os.path.join(pkg_share, 'urdf', 'b2_gazebo_walk.urdf.xacro')
-    elif model == 'b2official':
-        xacro_file = os.path.join(pkg_share, 'urdf', 'b2_official.urdf.xacro')
-    elif model == 'b2kin':
-        xacro_file = os.path.join(pkg_share, 'urdf', 'b2_kinematic.urdf.xacro')
-    elif model == 'physical':
-        xacro_file = os.path.join(pkg_share, 'urdf', 'b2_gazebo_physical.urdf.xacro')
-    elif model == 'go2':
-        xacro_file = os.path.join(pkg_share, 'urdf', 'go2_gazebo_physical.urdf.xacro')
     else:
-        xacro_file = os.path.join(pkg_share, 'urdf', 'b2_gazebo.urdf.xacro')
+        raise RuntimeError(
+            'B2_MODEL 只支持 walkik / walklio，当前为 %r' % model)
     world_file = os.path.join(pkg_share, 'worlds', 'factory.world')
     rviz_config = os.path.join(pkg_share, 'rviz', 'sim.rviz')
 
@@ -71,9 +64,7 @@ def generate_launch_description():
             '找不到 xacro 可执行文件。请先安装：\n'
             '  sudo apt install -y ros-humble-xacro')
     try:
-        cmd = [xacro_bin, xacro_file]
-        if model not in ('go2', 'b2official', 'b2kin'):
-            cmd.append('physics:=%s' % physics)
+        cmd = [xacro_bin, xacro_file, 'physics:=%s' % physics]
         robot_xml = subprocess.check_output(
             cmd, text=True, stderr=subprocess.STDOUT)
     except subprocess.CalledProcessError as exc:
@@ -189,149 +180,49 @@ def generate_launch_description():
         output='screen',
     )
 
-    # 步态版模型需要额外拉起 ros2_control 控制器和步态节点。
-    # 放在 sim.launch 里统一处理，这样 sim_nav / inspection 也能用 B2_MODEL=walk 直接带步态。
-    # physical 模型：关节 PD 在 Gazebo 插件里跑（500 Hz），不需要 ros2_control 控制器；
-    #                  trot_ik 只负责以 100 Hz 发目标角度。
-    gait_nodes = []
-    if model == 'b2kin':
-        gait_nodes = [
-            TimerAction(period=5.0, actions=[Node(
-                package='b2_gazebo',
-                executable='trot_ik.py',
-                name='trot_ik',
-                output='screen',
-                parameters=[{'use_sim_time': True,
-                             'leg_len': 0.35,
-                             'baked_stance': False,
-                             'stand_z': -0.435,
-                             'idle_z': -0.435,
-                             'gait_pattern': 'crawl',
-                             'anchor_measured': False,
-                             'freq': 0.5,
-                             'duty': 0.75,
-                             'step_lift': 0.25,
-                             'max_step': 0.26,
-                             'prep_time': 0.6,
-                             'cmd_topic': '/cmd_vel',
-                             'height_kp': 0.0,
-                             'force_mode': False}])]),
-        ]
-    elif model == 'b2official':
-        gait_nodes = [
-            TimerAction(period=6.0, actions=[Node(
-                package='b2_gazebo',
-                executable='trot_ik.py',
-                name='trot_ik',
-                output='screen',
-                parameters=[{'use_sim_time': True,
-                             'leg_len': 0.35,
-                             'baked_stance': False,
-                             'stand_z': -0.435,
-                             'freq': 0.8,
-                             'duty': 0.8,
-                             'step_lift': 0.10,
-                             'idle_z': -0.435,
-                             'prep_time': 1.0,
-                             'roll_trim': 1.0,
-                             'height_target': 0.525,
-                             'height_kp': 3.0,
-                             'height_max': 0.06,
-                             'force_mode': False}])]),
-        ]
-    elif model == 'go2':
-        gait_nodes = [
-            TimerAction(period=6.0, actions=[Node(
-                package='b2_gazebo',
-                executable='trot_ik.py',
-                name='trot_ik',
-                output='screen',
-                parameters=[{'use_sim_time': True,
-                             'leg_len': 0.213,
-                             'stand_z': -0.265,
-                             'idle_z': -0.24,
-                             'baked_stance': False,
-                             'freq': 0.8,
-                             'duty': 0.8,
-                             'step_lift': 0.06,
-                             'force_mode': False}])]),
-        ]
-    elif model == 'physical':
-        gait_nodes = [
-            TimerAction(period=6.0, actions=[Node(
-                package='b2_gazebo',
-                executable='trot_ik.py',
-                name='trot_ik',
-                output='screen',
-                parameters=[{'use_sim_time': True, 'force_mode': False}])]),
-        ]
-    elif model in ('walkik', 'walklio'):
-        t0 = 6.0
-        gait_nodes = [
-            TimerAction(period=t0, actions=[Node(
-                package='controller_manager',
-                executable='spawner',
-                name='spawner_joint_state_broadcaster',
-                arguments=['joint_state_broadcaster',
-                           '--controller-manager', '/controller_manager'],
-                output='screen')]),
-            TimerAction(period=t0 + 1.0, actions=[Node(
-                package='controller_manager',
-                executable='spawner',
-                name='spawner_forward_position_controller',
-                arguments=['forward_position_controller',
-                           '--controller-manager', '/controller_manager'],
-                output='screen')]),
-            TimerAction(period=t0 + 2.0, actions=[Node(
-                package='b2_gazebo',
-                executable='trot_ik.py',
-                name='trot_ik',
-                output='screen',
-                parameters=[{'use_sim_time': True,
-                             'leg_len': 0.35,
-                             'baked_stance': False,
-                             'stand_z': -0.50,
-                             'idle_z': -0.50,
-                             'gait_pattern': 'trot',
-                             'anchor_measured': False,
-                             'freq': 0.6,
-                             'duty': 0.50,
-                             'step_lift': 0.04,
-                             'max_step': 0.20,
-                             'stride_scale': 1.0,
-                             'prep_time': 0.05,
-                             'height_kp': 0.0,
-                             'force_mode': False,
-                             'out_topic': '/forward_position_controller/commands',
-                             'direction': 1.0,
-                             'world_anchor': True,
-                             'fk_feedback': False,
-                             'cmd_topic': '/cmd_vel'}])]),
-        ]
-    elif model == 'walk':
-        t0 = 8.0
-        gait_nodes = [
-            TimerAction(period=t0, actions=[Node(
-                package='controller_manager',
-                executable='spawner',
-                name='spawner_joint_state_broadcaster',
-                arguments=['joint_state_broadcaster',
-                           '--controller-manager', '/controller_manager'],
-                output='screen')]),
-            TimerAction(period=t0 + 1.0, actions=[Node(
-                package='controller_manager',
-                executable='spawner',
-                name='spawner_forward_position_controller',
-                arguments=['forward_position_controller',
-                           '--controller-manager', '/controller_manager'],
-                output='screen')]),
-            TimerAction(period=t0 + 2.5, actions=[Node(
-                package='b2_gazebo',
-                executable='trot_gait.py',
-                name='trot_gait',
-                output='screen',
-                parameters=[{'use_sim_time': True}])]),
-        ]
+    # 步态节点 + ros2_control 控制器（walkik / walklio 共用同一套步态）
+    t0 = 6.0
+    gait_nodes = [
+        TimerAction(period=t0, actions=[Node(
+            package='controller_manager',
+            executable='spawner',
+            name='spawner_joint_state_broadcaster',
+            arguments=['joint_state_broadcaster',
+                       '--controller-manager', '/controller_manager'],
+            output='screen')]),
+        TimerAction(period=t0 + 1.0, actions=[Node(
+            package='controller_manager',
+            executable='spawner',
+            name='spawner_forward_position_controller',
+            arguments=['forward_position_controller',
+                       '--controller-manager', '/controller_manager'],
+            output='screen')]),
+        TimerAction(period=t0 + 2.0, actions=[Node(
+            package='b2_gazebo',
+            executable='trot_ik.py',
+            name='trot_ik',
+            output='screen',
+            parameters=[{'use_sim_time': True,
+                         'leg_len': 0.35,
+                         'baked_stance': False,
+                         'stand_z': -0.50,
+                         'idle_z': -0.50,
+                         'gait_pattern': 'trot',
+                         'anchor_measured': False,
+                         'freq': 0.6,
+                         'duty': 0.50,
+                         'step_lift': 0.04,
+                         'max_step': 0.20,
+                         'stride_scale': 1.0,
+                         'prep_time': 0.05,
+                         'height_kp': 0.0,
+                         'force_mode': False,
+                         'out_topic': '/forward_position_controller/commands',
+                         'direction': 1.0,
+                         'world_anchor': True,
+                         'fk_feedback': False,
+                         'cmd_topic': '/cmd_vel'}])]),
+    ]
 
     return LaunchDescription(
         declare_args

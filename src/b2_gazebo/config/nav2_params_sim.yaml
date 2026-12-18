@@ -1,7 +1,7 @@
 # ============================================================
 # B2 仿真专用 Nav2 参数（ROS2 Humble + Gazebo）
 #
-# 与 b2_navigation/config/nav2_params.yaml（实机）的差异：
+# 相对于原实机 Nav2 参数的主要调整（实机包已归档，不在当前主分支）：
 #   1. 全部节点 use_sim_time: true
 #   2. robot_radius -> 矩形 footprint（B2 约 1.12m × 0.56m）
 #   3. local_costmap 用 ObstacleLayer 代替 VoxelLayer（VM 里省 CPU）

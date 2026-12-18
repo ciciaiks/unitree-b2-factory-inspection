@@ -7,7 +7,7 @@ FAST-LIO2 的 velodyne 分支按 PCL 的 velodyne_ros::Point
 
   /b2/lio/points_raw  ->  /b2/lio/points   （补 intensity / time / ring）
   /b2/lio/imu_raw     ->  /b2/lio/imu      （原样转发）
-  /b2/lio/points      ->  /scan            （按高度带压成 2D 激光，给 Nav2 / slam_toolbox）
+  /b2/lio/points      ->  /scan            （按高度带压成 2D 激光，给 Nav2 / 保险杠）
 
 time：仿真一帧是"瞬时快照"，没有扫描过程，因此逐点时间置 0（最后一ms 置 1 微秒
 只是为了触发 FAST-LIO 的 given_offset_time 分支，避免它用 yaw 反推逐点时间）。
@@ -57,7 +57,7 @@ class B2LioAdapter(Node):
         self.pub_cloud = self.create_publisher(PointCloud2, self.cloud_out, 10)
         self.pub_imu = self.create_publisher(Imu, self.imu_out, 20)
         self.pub_scan = self.create_publisher(LaserScan, self.scan_out, 10)
-        # body 系的 2D 扫描：给 slam_toolbox 回环后端用（它的 base_frame = body）
+        # body 系扫描：保留给历史 2D 回环实验（最终主分支链路不使用）
         self.pub_scan_body = self.create_publisher(LaserScan, self.scan_body_out, 10)
 
         self.create_subscription(PointCloud2, self.cloud_in, self.on_cloud, 10)
@@ -166,7 +166,7 @@ class B2LioAdapter(Node):
 
         # lidar_link 系（Nav2 / 调试用）
         self.pub_scan.publish(make(0.0, 0.0, header.frame_id))
-        # body 系（= IMU/base_link 系，slam_toolbox 回环后端用）
+        # body 系（= IMU/base_link 系，历史 2D 回环实验用）
         self.pub_scan_body.publish(
             make(self.lidar_offset_x, self.lidar_offset_y, 'body'))
 
