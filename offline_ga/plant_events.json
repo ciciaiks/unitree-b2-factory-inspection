@@ -1,0 +1,8 @@
+[
+  {"at":55,"kind":"urgent","zone":"C","within_s":400},
+  {"at":340,"kind":"block","from":"C","to":"B"},
+  {"at":530,"kind":"close","zone":"B"},
+  {"at":725,"kind":"unblock","from":"C","to":"B"},
+  {"at":790,"kind":"open","zone":"B"},
+  {"at":1880,"kind":"battery","pct":22}
+]

@@ -31,6 +31,7 @@ def generate_launch_description():
     use_rviz = LaunchConfiguration('use_rviz')
 
     declare_args = [
+        DeclareLaunchArgument('world', default_value=os.path.join(pkg_share, 'worlds', 'factory.world')),
         DeclareLaunchArgument('map', default_value=default_map,
                               description='地图 yaml 路径'),
         DeclareLaunchArgument('params_file', default_value=default_params,
@@ -43,6 +44,7 @@ def generate_launch_description():
         PythonLaunchDescriptionSource(
             os.path.join(pkg_share, 'launch', 'sim.launch.py')),
         launch_arguments={
+            'world': LaunchConfiguration('world'),
             'gui': gui,
             'use_rviz': use_rviz,
         }.items(),

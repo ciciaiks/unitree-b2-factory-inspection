@@ -1,249 +1,137 @@
-# 宇树 B2 工厂室外巡检仿真（ROS 2 Humble + Gazebo 11）
+# Unitree B2 全厂覆盖巡检
 
-在 Gazebo 中重建铜冶炼厂室外厂区，基于 Unitree B2 平台实现：
+单台 B2 从固定充电桩出发，巡检泵房、变电站、制氧站和酸罐区，补巡公共道路后回桩。厂区内使用固定的观测路线。厂区之间由遗传算法选择下一个任务，收到事件后在厂区出口更新计划。
 
-- **运动学小跑步态**：`trot_ik.py` 100 Hz，支撑期 x/y 二维世界坐标锚定，端点连续；
-- **FAST-LIO2 建图**：16 线 3D 雷达 + 200 Hz IMU，在线生成 2D 栅格和累计 3D 点云；
-- **Nav2 自主巡检**：先验地图 + AMCL + NavFn + DWB，`b2_patrol` 自动巡检四个厂区点位；
-- **完整工具链**：场景/地图生成、离线 2D/3D 查看器、步态验证脚本。
+**本次 VMware 实测**使用同一厂区之前采集的 FAST-LIO2 先验地图，在 Gazebo Classic 中连续执行两轮巡检。初始计划为 **D → C → B → A → 桩**。D 区作业期间收到 B 区 95 分报警和 C 区 85 分异常，两轮均实际改为 **D → B → C → A → 公共道路 → 桩**。报警来自可重复的事件脚本。机器狗的运动、相机读数和回执来自仿真运行。
 
-![系统架构](docs/images/system_architecture.png)
+[两轮实测与原始数据](docs/joint/README.md) · [地图与离线调度实验](docs/lio_plant/README.md) · [事件配置](integration/events.json) · [运行入口](integration/run.sh)
 
-> 详细的架构、文件功能和“初始文件 vs 我们的新增/优化”见
-> [docs/系统架构与文件说明.md](docs/系统架构与文件说明.md)。
+![第二轮实测轨迹、绕障和横穿口速度](docs/joint/revised/flight.png)
 
----
+## 验收结果
 
-## 一、最终交付一览
+| 指标 | 第一轮 · 预测停车 | 第二轮 · 增加横穿口等候 |
+|---|---:|---:|
+| 实际里程 / 仿真用时 | 612.24 m / 1,358.3 s | 612.17 m / 1,364.2 s |
+| C、D 定点 / B 区读数 | 13/13 · 236、418 | 13/13 · 236、418 |
+| 酸罐地面与罐壁、氧罐、横管的采样覆盖 | 各 100% | 各 100% |
+| 道路中心线投影视场覆盖 | 99.57% | 99.57% |
+| 临时箱体绕行 / 最小外接圆净距 | 2 次 / 0.532 m | 2 次 / 0.529 m |
+| 小车与机身矩形的最小采样净距 | **−0.258 m，轮廓重叠** | **1.214 m** |
+| 回桩位置误差 / 估算剩余电量 | 0.031 m / 32.92% | 0.029 m / 32.92% |
+| 记录的有效图像帧 / 保存的关键帧 | 4,593 / 21 | 4,436 / 21 |
 
-| 项 | 内容 |
-|---|---|
-| 机器人 | Unitree B2（`b2_description` 官方网格，`b2_gazebo_walk*.urdf.xacro` 仿真模型） |
-| 仿真 | Gazebo 11 classic |
-| 步态 | `trot_ik`（trot，duty 0.50，100 Hz，支撑期 x/y 世界锚定；运动学底盘） |
-| 建图 | FAST-LIO2 + `b2_lio_adapter` + `b2_lio_map`（raw3d）+ `b2_lio_cloud_accum` |
-| 导航 | Nav2（AMCL + NavFn + DWB）+ `b2_patrol` 四点巡检 |
-| 场景 | 60 m × 44 m 铜冶炼厂室外厂区（166+ 模型，脚本生成） |
-| 最终包 | `b2_gazebo`、`b2_description`、`b2_patrol`、`FAST_LIO_ROS2`、`livox_ros_driver2` |
+第二轮有 468/470 个道路样本进入视场。按箱体实际占地复核，4 个点被压在箱下，其中 2 个虽满足投影条件却不可见。保守统计为 **466/470**，箱体移走后仍需复查。另有 1 条未分级事件留待人工判断。
 
-### 主要特性
+第一轮发现横穿车辆在路边停留后重新起步，单靠预测停车会让机器人停在通道内。第二轮在已标注的横穿口增加雷达放行条件。两轮保留相同地图、临时箱体、小车运动规则和调度事件。小车起始相位随 Gazebo 时钟变化，两次运行属于场景复测，不能用来推断避障成功率。
 
-- **步态**：对角小跑；摆动 x/y 三次 Hermite + 五点抬腿样条；支撑期世界坐标锚定；
-  摆动终点 = 下一段支撑起点，支撑终点 = 摆动起点；`/joint_states` 100 Hz 驱动相位；
-  `/odom` 用 twist 外推；默认关闭会扰动目标的 FK 反馈。
-- **建图**：FAST-LIO2 位姿 + 完整 3D 点云投影成 2D（高度带 0.25–1.5 m），带内射线标空闲，
-  保存/显示时裁外圈并合并被围住的未知；3D 点云按 0.1 m 体素累计。
-- **巡检**：四个点位在厂区内部设施跟前；Nav2 自动导航、到点环视 360°、CSV 日志；AMCL 针对大场地调参。
-- **场景**：酸罐区、总降压变电站、制氧站、管廊、泵房、道路、围墙大门、灯柱/消火栓；
-  `world`/`map` 都由脚本生成。
-- **工具**：离线 `docs/lio_viewer/map_viewer.html` 可看 2D 栅格 + 3D 点云，无需 ROS。
+| B 区 M01 | B 区 M02 | D 区泵组 | C 区机组 |
+|---|---|---|---|
+| ![读表一](docs/joint/revised/M01.png) | ![读表二](docs/joint/revised/M02.png) | ![泵组](docs/joint/revised/D-P1.png) | ![机组](docs/joint/revised/C-M1.png) |
 
----
+## 系统架构
 
-## 二、最终目录
-
-```
-src/
-├── b2_gazebo/                     # 仿真、步态、建图核心包
-│   ├── launch/
-│   │   ├── sim.launch.py          # 仿真核心（仅 walkik / walklio）
-│   │   ├── sim_walkik.launch.py   # 场景 + walkik 步态（手动/遥控）
-│   │   ├── sim_nav.launch.py      # 仿真 + Nav2
-│   │   ├── inspection.launch.py   # 仿真 + Nav2 + 巡检
-│   │   ├── inspection_walkik.launch.py  # 一键巡检（walkik）
-│   │   └── sim_lio.launch.py      # walklio + FAST-LIO2 建图
-│   ├── scripts/
-│   │   ├── trot_ik.py             # 步态节点（IK + 世界锚定）
-│   │   ├── b2_lio_adapter.py      # 3D 点云/IMU 适配 + /scan
-│   │   ├── b2_lio_map.py          # FAST-LIO 位姿 → 2D 栅格
-│   │   ├── b2_lio_cloud_accum.py  # 3D 体素累计
-│   │   ├── map_tour.py            # 自动巡游
-│   │   └── bumper_guard.py        # 虚拟保险杠
-│   ├── src/planar_stabilizer.cpp  # 水平/高度稳定插件
-│   ├── config/                    # fastlio、Nav2、ros2_control
-│   ├── urdf/                      # b2_gazebo_walk / walk_lio
-│   ├── worlds/factory.world       # 工厂场景
-│   ├── maps/                      # factory_map.* / factory_map_lio.*
-│   ├── rviz/                      # sim.rviz / lio.rviz
-│   └── tools/                     # 场景/地图/查看器/步态验证工具
-├── b2_description/                # 官方 B2 URDF + 网格（保留原模型资产）
-├── b2_patrol/                     # 四点巡检节点 + waypoints.yaml
-├── FAST_LIO_ROS2/                 # FAST-LIO2（上游，适配构建）
-└── livox_ros_driver2/             # 仅消息接口（CustomMsg/CustomPoint）
-docs/
-├── 系统架构与文件说明.md           # 架构图、与原工程的对比、逐文件说明
-├── 步态仿真实现记录.md             # 25 节步态调试记录
-├── FAST-LIO2仿真建图说明.md        # 建图链路、参数、保存与限制
-├── 两种建图方案对照.md             # 旧 2D 基线 vs FAST-LIO、保留位置
-├── 工厂场景建模说明.md             # 场景布局与生成方法
-├── images/                        # 架构图、地图对比图
-└── lio_viewer/map_viewer.html     # 离线 2D/3D 查看器
+```mermaid
+flowchart TD
+    L["walklio · 16 线激光 + IMU"] --> F["FAST-LIO2 · 位姿与配准点云"]
+    F --> P["PCD 点云 / PGM + YAML 栅格"]
+    P --> G["净距检查 · 八邻域 Dijkstra · 区内路线修正"]
+    G --> S["厂区调度 · ScoredDispatch"]
+    E["/mission/event · 事件队列"] --> S
+    S -->|/mission/task| R["固定航点跟踪 · 云台取景"]
+    R -->|/mission/result| S
+    R -->|/cmd_vel| B["预测保险杠"]
+    B -->|/cmd_vel_safe| W["Gazebo · walkik · 平面运动与关节步态"]
+    W -->|/scan + /odom| O["局部绕行 · 横穿口等候"]
+    O --> R
+    W -->|/scan + /odom| B
+    W -->|RGB + 关节 + 里程计| V["投影视场 · 连续帧读表 · 定点验收"]
+    V --> A["覆盖统计 / 原始帧 / 运行报告"]
+    W -->|仅核验| T["Gazebo 模型位姿记录"]
+    T --> A
 ```
 
-旧版本（实机驱动、旧 slam/nav、实验模型/步态、2D slam_toolbox 基线和 v2 可选后端）已从主分支清理，
-保留在 git 标签 `slam-toolbox-baseline`、`fastlio-v1`、`fastlio2-mapping-v3` 与本地 `backups/` 中。
+建图与巡检分两个阶段运行。建图阶段从世界原点出发，巡检阶段按对齐后的世界坐标从桩出发。巡检使用仿真平面里程计 `/odom` 跟踪航点。FAST-LIO 的 `/Odometry` 用于建图，当前没有进行巡检阶段的在线点云重定位。Gazebo 的 `/gazebo/model_states` 只供审计节点记录，调度器和避障器不读取小车真值。
 
----
+## 运行
 
-## 三、环境依赖
+### Ubuntu 22.04、ROS 2 Humble、Gazebo Classic 11
 
-Ubuntu 22.04、ROS 2 Humble、Gazebo 11 classic：
+在已安装 ROS 2 Humble、已初始化 rosdep 的 Ubuntu 图形会话中，从仓库根目录运行。无 Gazebo 客户端时，相机仍需要可用的显示和 OpenGL 渲染。项目包含 FAST-LIO2 源码、仿真用 Livox 消息包和 B2 模型。
 
 ```bash
-sudo apt install ros-humble-gazebo-ros-pkgs ros-humble-gazebo-ros2-control \
-    ros-humble-ros2-control ros-humble-ros2-controllers \
-    ros-humble-navigation2 ros-humble-nav2-bringup \
-    ros-humble-xacro ros-humble-robot-state-publisher \
-    ros-humble-tf2-tools \
-    python3-colcon-common-extensions python3-yaml
-```
-
-`FAST_LIO_ROS2` 的 C++ 依赖（PCL、Eigen 等）按上游要求安装。
-
----
-
-## 四、编译
-
-```bash
-mkdir -p ~/b2_ws/src
-cd ~/b2_ws/src
-git clone <本仓库地址> b2-factory-inspection
-# 把仓库中的 src/* 放到 ~/b2_ws/src/ 下（保持 b2_gazebo 等包名）
-
-cd ~/b2_ws
+source /opt/ros/humble/setup.bash
+sudo apt install python3-colcon-common-extensions python3-scipy python3-pil python3-yaml \
+  python3-matplotlib fonts-noto-cjk ros-humble-gazebo-ros-pkgs ros-humble-gazebo-ros2-control \
+  ros-humble-ros2-controllers ros-humble-navigation2 ros-humble-nav2-bringup \
+  ros-humble-xacro ros-humble-pcl-ros ros-humble-pcl-conversions
 rosdep install --from-paths src --ignore-src -r -y
-colcon build --symlink-install
+colcon build --symlink-install --parallel-workers 2
 source install/setup.bash
+bash integration/run.sh
 ```
 
-> 仿真只需要 `b2_gazebo`、`b2_patrol`、`b2_description`；建图还需要 `fast_lio` 和 `livox_ros_driver2`。
-> `FAST_LIO_ROS2` 仅编译消息接口的 `livox_ros_driver2` 已保留，无需真实 Livox 硬件。
+默认使用[存档先验地图](docs/lio_plant)，先分别检查 FAST-LIO 栅格和场景参考栅格。希望观看 Gazebo 时运行 `bash integration/run.sh gui:=true`。脚本创建单独的临时目录，打印日志路径，结束后保留 `patrol-*/` 下的记录和图表。需要长期保存时将该目录复制到持久存储。默认仅本机通信，使用域 86、端口 11586。可设置 `B2_TRIAL_DOMAIN` 和 `B2_TRIAL_PORT` 避开其他仿真。同域只运行一个底盘控制源。
 
----
-
-## 五、快速开始
-
-### 1. 只看场景 + 步态
+### 从头建图或替换地图
 
 ```bash
-ros2 launch b2_gazebo sim_walkik.launch.py
-# 另一终端：键盘控制（i 前进，k 停）
-ros2 run teleop_twist_keyboard teleop_twist_keyboard --ros-args -p speed:=0.3
+# 同一厂区重新巡游、保存地图、生成调度输入，然后启动巡检
+bash integration/run.sh --map
+
+# 或仅重算已有地图的转场矩阵和候选航点
+export B2_PRIOR_DIR="$HOME/my-plant-map"
+python3 offline_coverage/plant_matrix.py "$B2_PRIOR_DIR/coverage_plant_lio.yaml" --world-to-map 0 0 0
+bash integration/run.sh
 ```
 
-无界面：`gui:=false use_rviz:=false`。
+`--map` 启动 [plant_lio.launch.py](src/b2_gazebo/launch/plant_lio.launch.py) 和[巡游控制器](offline_coverage/plant_lio_tour.py)，用 `/save_lio_map`、`/save_lio_pcd` 保存至新目录。新图可能因传感器时序不同而发生变化。仅支持本厂区、原点和航向已对齐的地图。转换不符、转场不连通、候选路线检查失败时应停止派工，核查坐标和补扫盲区。本次实测按阶段启动，先验图来自前次巡游，未在两轮之间重新建图。
 
-### 2. 一键巡检（仿真 + 步态 + Nav2 + 四点巡检）
+### Windows 离线复核
 
-```bash
-ros2 launch b2_gazebo inspection_walkik.launch.py
-ros2 launch b2_gazebo inspection_walkik.launch.py gui:=false use_rviz:=false
+```powershell
+python -m pip install numpy scipy matplotlib pillow pyyaml
+python offline_ga/scored.py --roads docs/lio_plant/transfers.csv
+python integration/report.py docs/joint/revised
+python -m unittest discover -s integration
+python -m unittest discover -s offline_ga
+python -m unittest discover -s offline_coverage
+python -m unittest discover -s src/b2_gazebo/test
 ```
 
-四个巡检点：酸罐区 (-19.0, 8.6)、变电站 (18.0, 8.8)、制氧站 (15.5, -12.0)、泵房管廊 (-12.5, -5.6)。
+双击 [run_scored.bat](offline_ga/run_scored.bat) 可查看多周期事件回放。离线场景包含封路、禁入、补拍、低电量和充电。Gazebo 本轮使用[单轮事件表](integration/events.json)，两种实验的任务数、能耗和计时需分开比较。
 
-### 3. FAST-LIO2 自动建图
+## 算法与实现
 
-```bash
-ros2 launch b2_gazebo sim_lio.launch.py                # 自动巡游，约 9 分钟
-ros2 service call /save_lio_map std_srvs/srv/Trigger {}  # 保存 2D 地图
-ros2 service call /save_lio_pcd std_srvs/srv/Trigger {}  # 保存 3D 点云
-```
+### 1. 从先验地图得到可执行的厂区任务
 
-默认保存到 `~/b2_ws/maps/factory_map_lio.pgm|yaml` 和 `factory_map_lio_3d.pcd`；
-仓库内也带有一份已保存结果（`src/b2_gazebo/maps/`）。
+[激光适配器](src/b2_gazebo/scripts/b2_lio_adapter.py) 整理点云字段和 IMU 输入。FAST-LIO2 输出配准点云用于[三维累积](src/b2_gazebo/scripts/b2_lio_cloud_accum.py)，同时用 LIO 位姿和原始三维点云[投影二维栅格](src/b2_gazebo/scripts/b2_lio_map.py)。存档含 10,479 次扫描、662,686 个三维点和 3,876 帧投影，栅格分辨率 0.10 m。
 
-查看结果：`docs/lio_viewer/map_viewer.html`（浏览器直接打开）或 RViz `rviz/lio.rviz`。
+[路径计算](offline_coverage/plant_matrix.py)把未知格和占用格都视作不可通行。以欧氏距离变换筛选净距大于 0.80 m 的自由格，再用八邻域 Dijkstra 计算各区出口到各区入口的路径。对角移动要求两侧正交邻格也可通行。矩阵包含桩和四区共 25 项。C、D 区出入口不同，例如 C→B 为 2.84 m，B→C 为 11.94 m。原 A、B 路线未通过检查，A 改用局部连接绕开窄道，B 改走南侧并保留原表位。[执行前](integration/mission.py)核对距离、端点和区内航点，转场只删除共线冗余格点。
 
-> 手动建图：`sim_lio.launch.py tour:=false`，再用键盘遥控。
-> 旧 2D slam_toolbox 基线在 tag `slam-toolbox-baseline`，不参与当前主分支链路。
+### 2. 动态调度与返程约束
 
-### 4. 修改场景或重新生成先验地图
+- [遗传算法](offline_ga/scheduler.py)用剩余厂区的排列编码，混合随机、近邻、紧迫度与上轮计划初始化，采用三元锦标赛、顺序交叉、交换变异、精英保留和停滞重启。默认种群 60、65 代、交叉概率 0.8、变异概率 0.1、随机种子 42。
+- [解码器](offline_ga/scored.py)先筛选可达且满足返程电量的区域。可执行的紧急事件按分值降序、截止时间升序处理。其余方案按未排任务数、超期数、超期秒数、加权响应时间、路程依次比较。公共道路补巡在四区完成后另行核算，不计入遗传算法的里程目标。
+- [事件策略](offline_ga/event_policy.json)中 80 分及以上优先，50–79 分正常排程，低于 50 分先合并同区任务，额外插入需满足最多增加 12 m 转场和 300 s、不耽误既有任务、不额外充电等条件。未分级事件留给人工复核。可在单条事件中指定 `score`。
+- [返程模型](offline_ga/dynamic.json)从 88% 开始。派工前要求当前电量高于 25%，扣除转场和区内消耗后仍至少保留 `15 + 1.25 × 0.083 × 回桩距离(m)` 个百分点。区内能耗和服务时长按参考里程缩放，回执更新里程与仿真时间。公共道路补巡另留 10 m 绕行预算，不足时直接返桩。没有电池传感器、实际充电或连续电化学仿真。
 
-```bash
-cd src/b2_gazebo/tools
-python3 gen_factory_world.py --out ../worlds/factory.world
-python3 gen_map_from_world.py --world ../worlds/factory.world \
-    --out-dir ../maps --name factory_map \
-    --resolution 0.05 --room -30 30 -22 22 --margin 1.5
-```
+### 3. ROS 2 任务发布与局部控制
 
-`gen_map_from_world.py` 的 `--max-height 1.5` 会忽略高于 1.5 m 的架空管道，避免堵住地面通道。
+[联调节点](integration/joint.py)在同一进程中运行调度、执行和审计节点。调度只承诺首项任务，普通事件在执行中入队，收到区域完成回执后重新求解。单轮任务不自动释放下一周期。安全停机事件直接结束运行。在线封路、禁入或电量修正会暂停并交由人工处理，这些状态的自动恢复与多周期充电目前仅在离线版实现。
 
-### 5. 清理残留进程
+| 接口 | 数据与用途 |
+|---|---|
+| `/mission/event` | JSON，包含 `kind`、`zone`、相对秒数 `at`，可选 `score` 和 `within_s` |
+| `/mission/task` | JSON，包含序号、区域和航点，每点携带坐标、罐号、方向、仪表号和动作阶段 |
+| `/mission/result` | 回传序号、里程、位姿、时间和回桩状态，校验序号与区域后重排 |
+| `/coverage/status`、`/coverage/samples` | 分项覆盖率、读表、云台和酸罐采样状态 |
+| `/scan`、`/odom` | 雷达点与里程计按时间对齐，供局部绕行和速度保护使用 |
 
-```bash
-bash src/b2_gazebo/tools/clean_all.sh
-```
+[固定路线控制器](src/b2_gazebo/scripts/ab_patrol.py)根据目标距离和航向误差给出速度，转角大时先转向。[静态绕障](integration/bypass.py)只处理东西宽主路上的小型持续阻塞，至少观察 1.05 s 后试探左右偏移 1.65 m 的路径，并检查栅格和当前扫描净距。[运动预测](src/b2_gazebo/scripts/avoidance.py)用长短时间窗的聚类位移估算横向速度，预测入道时间，按矩形机身扫掠范围缩放速度。[横穿口](integration/crossing.py)增加等待与离场确认。无进展 40 个仿真秒终止任务。
 
----
+### 4. 覆盖与回桩判定
 
-## 六、关键参数
+[相机观测](src/b2_gazebo/scripts/ab_observation.py)和[厂区统计](src/b2_gazebo/scripts/plant_survey.py)将 960×540 RGB、云台关节、里程计按 95 ms 容差匹配。A 区统计地面及上下罐壁，B 区投影七段数码管亮段并要求三帧一致，C、D 区的 13 个定点要求距观测位小于 0.10 m 且全部指定目标连续三帧入镜。道路只统计 470 个中心线样本。回桩目标为 (−5.4, −5.6) m，朝北，校正后保持 2 s。
 
-### 步态（`sim.launch.py` walkik/walklio 分支）
-
-```python
-gait_pattern  = 'trot'
-duty          = 0.50
-max_step      = 0.20        # 0.3 m/s 时步频约 0.75 Hz
-step_lift     = 0.04
-stand_z       = -0.50
-baked_stance  = False
-world_anchor  = True        # 支撑期 x/y 二维世界锚定
-fk_feedback   = False       # 默认关闭
-```
-
-### FAST-LIO（`config/fastlio_b2sim.yaml`）
-
-`scan_line=16`、`point_filter_num=1`、`filter_size_surf/map=0.25`、`max_iteration=4`；
-`2D` 高度带世界 `0.25–1.5 m`，`raw3d` 模式；参数见建图说明文档。
-
-### Nav2/AMCL（`config/nav2_params_sim.yaml`）
-
-alpha 0.002、recovery 关闭、update_min 0.25；先验地图 `factory_map`。
-
----
-
-## 七、实测结果
-
-- **巡检**（`inspection_walkik`，无界面）：第 1 圈 4/4 全部成功；单点耗时约 66–102 s。
-- **步态**（0.3 m/s 直行）：支撑期目标世界坐标漂移 0；实际足端残余约 3–6 mm（0.65 s 支撑）。
-- **转向**（0.6 rad/s）：目标 x/y 漂移 0；TF 实测残余约 0.4–1.2 cm。
-- **FAST-LIO**（176 m 巡游）：末端位置漂移约 0.2 m；最终 2D 地图 615×453、占用 19,931 像素、
-  未知 33,051（约 11.9%，真实盲区）；到真值障碍距离中位数 0.00 m、p90 0.10 m。
-- 2D 地图对比见 `docs/images/lio_map_2d_compare.png`（左：初版；右：最终清理）。
-
----
-
-## 八、已知限制
-
-1. 底盘仍是 `planar_move` 恒速推进，**没有真实足地推进力**；步态是运动学/视觉步态；
-2. 关节位置控制带宽使支撑脚仍有约 3–6 mm 残余（0.3 m/s），不是绝对零滑移；
-3. 机身没有人为起伏（稳定器固定高度）；
-4. AMCL 在长时间运行后偶尔漂移，可能造成单点失败；
-5. 巡检导航使用先验地图；FAST-LIO 地图需要人工保存/选用后才能给 Nav2 使用；
-6. FAST-LIO2 没有回环闭合，多圈后会有累积漂移（仿真 IMU 为理想数据）；
-7. 16 线 × 360 束 × 10 Hz 的 3D 雷达在 VM 里实际约 8.5 Hz，CPU 负载较高。
-
----
-
-## 九、文档
-
-- [系统架构与文件说明](docs/系统架构与文件说明.md)：架构图、初始文件对比、逐文件功能
-- [步态仿真实现记录](docs/步态仿真实现记录.md)：25 节步态调试过程
-- [FAST-LIO2仿真建图说明](docs/FAST-LIO2仿真建图说明.md)：建图链路、参数和限制
-- [两种建图方案对照](docs/两种建图方案对照.md)：旧 2D 基线与 FAST-LIO 的对比、版本保留
-- [工厂场景建模说明](docs/工厂场景建模说明.md)：场景布局、生成脚本、AMCL 调参
-
----
-
-## 十、参考与致谢
-
-- Unitree B2 官方 URDF / 网格（`b2_description`）；
-- 步态规划参考：MIT Mini Cheetah 步态规划（相位分配与五点关键点抬高曲线）；
-- 场景定位参考：《面向工厂巡检的机器人任务调度与行进控制算法设计》（铜冶炼厂布局与任务要求）；
-- FAST-LIO2：Ericsii/FAST_LIO_ROS2（ROS 2 分支，已做构建适配）。
-
-## 许可
-
-ROS 2 包按 `package.xml` 使用 BSD-3-Clause；`b2_description` 的模型与网格版权归 Unitree 所有。
+覆盖率表示预设样本满足视场和几何条件。其余遮挡、真实设备故障、缺陷识别和实机稳定性仍需单独验证。仿真使用平面约束和关节步态，本文结果仅适用于该模型与厂区。

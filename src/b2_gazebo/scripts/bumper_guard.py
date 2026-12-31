@@ -6,25 +6,30 @@
   侧翻，但也就意味着它不会被墙挡住——手动遥控会穿模。真实巡检机器人不会靠
   碰撞来停车，而是"离障碍太近就停"，这个节点就是这层安全逻辑。
 
-工作方式：
-  1. 订阅 /cmd_vel（Nav2 或键盘发来的原始指令）；
-  2. 订阅 /scan，按机头/机尾/左/右四个扇区取最近障碍距离；
-  3. 换算成"机身边缘到障碍的净空"，小于阈值就把对应方向的速度置零；
-  4. 以固定频率把处理后的指令发到 /cmd_vel_safe，底盘插件订阅这个话题。
+预测模式用 /odom 补偿雷达自身运动，遇到横穿目标停车让行，平时按机身
+沿指令圆弧扫过的区域限速。基线模式用四个扇区的最近距离限制平移。
+两种模式都以固定频率发布 /cmd_vel_safe，指令超时停车。
 
 参数（都可以用 --ros-args -p 覆盖）：
-  front_margin / back_margin / side_margin : 净空阈值，单位 m
+  predictive                              : 启用预测模式，要求 /odom 和 /scan 同步
+  front_margin / back_margin / side_margin : 基线净空阈值，单位 m
   half_length / half_width / lidar_x       : B2 的几何尺寸
   sector_deg                               : 前后扇区的半角（度）
   cmd_timeout                              : 多久没收到指令就发停车
 """
 
 import math
+from collections import deque
 
+import numpy as np
 import rclpy
+from rclpy.executors import ExternalShutdownException
 from geometry_msgs.msg import Twist
+from nav_msgs.msg import Odometry
 from rclpy.node import Node
+from rclpy.qos import qos_profile_sensor_data
 from sensor_msgs.msg import LaserScan
+from avoidance import CrossingGuard, swept_scale
 
 
 def _wrap(angle: float) -> float:
@@ -51,6 +56,7 @@ class BumperGuard(Node):
         self.declare_parameter('sector_deg', 25.0)
         self.declare_parameter('rate', 20.0)
         self.declare_parameter('cmd_timeout', 0.5)
+        self.declare_parameter('predictive', False)
 
         self.front_margin = float(self.get_parameter('front_margin').value)
         self.back_margin = float(self.get_parameter('back_margin').value)
@@ -65,24 +71,74 @@ class BumperGuard(Node):
         self._cmd = Twist()
         self._cmd_stamp = None
         self._blocked = ''
+        self.predictive = self.get_parameter('predictive').value
+        if self.predictive:
+            self.motion = CrossingGuard()
+            self.poses = deque(maxlen=160)
+            self.near = np.empty((0, 2))
+            self.create_subscription(Odometry, '/odom', self._odom, qos_profile_sensor_data)
 
         scan_topic = str(self.get_parameter('scan_topic').value)
         in_topic = str(self.get_parameter('in_topic').value)
         out_topic = str(self.get_parameter('out_topic').value)
 
         self.pub = self.create_publisher(Twist, out_topic, 10)
-        self.create_subscription(LaserScan, scan_topic, self._on_scan, 10)
+        self.create_subscription(LaserScan, scan_topic, self._on_scan,
+                                 qos_profile_sensor_data if self.predictive else 10)
         self.create_subscription(Twist, in_topic, self._on_cmd, 10)
 
         self.create_timer(1.0 / float(self.get_parameter('rate').value), self._tick)
-        self.get_logger().info(
-            '保险杠已启用：%s -> %s（前 %.2f m / 后 %.2f m / 侧 %.2f m）'
-            % (in_topic, out_topic, self.front_margin,
-               self.back_margin, self.side_margin))
+        mode = ('横穿预测与轮廓保护' if self.predictive else
+                f'前 {self.front_margin:.2f} m / 后 {self.back_margin:.2f} m / 侧 {self.side_margin:.2f} m')
+        self.get_logger().info(f'保险杠已启用 {in_topic} -> {out_topic}（{mode}）')
 
     # ---------- 回调 ----------
+    @staticmethod
+    def _time(msg):
+        return msg.header.stamp.sec + 1e-9*msg.header.stamp.nanosec
+
+    def _odom(self, msg):
+        p = msg.pose.pose
+        q = p.orientation
+        yaw = math.atan2(2*(q.w*q.z+q.x*q.y), 1-2*(q.y*q.y+q.z*q.z))
+        self.poses.append((self._time(msg), (p.position.x, p.position.y, yaw)))
+
     def _on_scan(self, msg):
         self._scan = msg
+        if not self.predictive or not self.poses:
+            return
+        stamp = self._time(msg)
+        when, pose = min(self.poses, key=lambda item: abs(item[0]-stamp))
+        if abs(when-stamp) > .08:
+            return
+        ranges = np.asarray(msg.ranges)
+        valid = np.isfinite(ranges) & (ranges >= msg.range_min) & (ranges <= msg.range_max)
+        if not np.any(valid):
+            return
+        idx = np.flatnonzero(valid & (ranges <= 8.))
+        angles = msg.angle_min + idx*msg.angle_increment
+        points = np.column_stack((ranges[idx]*np.cos(angles)+self.lidar_x,
+                                  ranges[idx]*np.sin(angles)))
+        self.near = points[np.linalg.norm(points, axis=1) < 1.65]
+        self.motion.observe(stamp, points, pose)
+
+    def _guard(self, now, vx, vy, wz):
+        cmd = Twist()
+        if not 0 <= now-self.motion.last_scan <= .35:
+            reason = '传感器数据过期'
+        elif self.motion.yielding(now):
+            reason = '横穿让行'
+        else:
+            factor = swept_scale(self.near, vx, vy, wz, self.half_length, self.half_width)
+            reason = '轮廓保护' if factor < .999 else ''
+            cmd.linear.x = vx*factor
+            cmd.linear.y = vy*factor
+            cmd.angular.z = wz*factor
+        if reason != self._blocked:
+            detail = self.motion.reason if reason == '横穿让行' else ''
+            self.get_logger().info(f'[avoid] t={now:.2f} {reason or "恢复通行"} {detail}')
+            self._blocked = reason
+        self.pub.publish(cmd)
 
     def _on_cmd(self, msg):
         self._cmd = msg
@@ -131,6 +187,10 @@ class BumperGuard(Node):
         vx = self._cmd.linear.x
         vy = self._cmd.linear.y
         wz = self._cmd.angular.z
+        if self.predictive:
+            self._guard(now.nanoseconds/1e9, max(-.6, min(.6, vx)),
+                        max(-.4, min(.4, vy)), max(-1.2, min(1.2, wz)))
+            return
 
         front_r = self._min_in_sector(0.0)
         back_r = self._min_in_sector(math.pi)
@@ -171,11 +231,11 @@ def main(args=None):
     node = BumperGuard()
     try:
         rclpy.spin(node)
-    except KeyboardInterrupt:
+    except (KeyboardInterrupt, ExternalShutdownException):
         pass
     finally:
         node.destroy_node()
-        rclpy.shutdown()
+        rclpy.try_shutdown()
 
 
 if __name__ == '__main__':

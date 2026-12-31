@@ -26,6 +26,8 @@ def generate_launch_description():
     pkg_share = get_package_share_directory('b2_gazebo')
 
     declare_args = [
+        DeclareLaunchArgument('world', default_value=os.path.join(pkg_share, 'worlds', 'factory.world')),
+        DeclareLaunchArgument('params_file', default_value=os.path.join(pkg_share, 'config', 'nav2_params_sim.yaml')),
         DeclareLaunchArgument(
             'map',
             default_value=os.path.join(pkg_share, 'maps', 'factory_map.yaml')),
@@ -40,6 +42,8 @@ def generate_launch_description():
         PythonLaunchDescriptionSource(
             os.path.join(pkg_share, 'launch', 'sim_nav.launch.py')),
         launch_arguments={
+            'world': LaunchConfiguration('world'),
+            'params_file': LaunchConfiguration('params_file'),
             'map': LaunchConfiguration('map'),
             'gui': LaunchConfiguration('gui'),
             'use_rviz': LaunchConfiguration('use_rviz'),

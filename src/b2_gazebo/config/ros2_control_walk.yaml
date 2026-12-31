@@ -19,6 +19,13 @@ controller_manager:
 
     forward_position_controller:
       type: forward_command_controller/ForwardCommandController
+    gimbal_controller:
+      type: forward_command_controller/ForwardCommandController
+
+gimbal_controller:
+  ros__parameters:
+    joints: [head_pan, head_tilt]
+    interface_name: position
 
 forward_position_controller:
   ros__parameters:

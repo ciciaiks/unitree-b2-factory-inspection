@@ -1,5 +1,7 @@
 # b2_gazebo
 
+新版[全厂动态巡检与实测结果](../../README.md)从仓库根目录运行 `bash integration/run.sh`。下方保留各独立演示入口。
+
 B2 工厂巡检仿真的核心包：Gazebo 场景、walkik/walklio 模型、步态、FAST-LIO 适配、2D/3D 地图节点和工具。
 
 完整架构和逐文件说明见仓库根目录的

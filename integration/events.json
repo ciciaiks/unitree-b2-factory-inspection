@@ -1,0 +1,6 @@
+[
+  {"at": 45, "kind": "alarm", "zone": "B", "within_s": 360},
+  {"at": 55, "kind": "abnormal", "zone": "C", "within_s": 720},
+  {"at": 65, "kind": "routine", "zone": "A"},
+  {"at": 70, "kind": "未分类现场反馈", "zone": "D"}
+]

@@ -24,6 +24,7 @@ import os
 from datetime import datetime
 
 import rclpy
+from rclpy.executors import ExternalShutdownException
 import yaml
 from action_msgs.msg import GoalStatus
 from ament_index_python.packages import get_package_share_directory
@@ -33,7 +34,7 @@ from nav_msgs.msg import Odometry
 from rclpy.action import ActionClient
 from rclpy.node import Node
 from rclpy.time import Time
-from std_msgs.msg import String
+from std_msgs.msg import Int32, String
 
 # 状态机
 WAIT_SERVER = 'WAIT_SERVER'
@@ -94,6 +95,7 @@ class PatrolNode(Node):
         # ---- 接口 ----
         self.cmd_pub = self.create_publisher(Twist, '/cmd_vel', 10)
         self.status_pub = self.create_publisher(String, '/inspection_status', 10)
+        self.station_pub = self.create_publisher(Int32, '/inspection_station', 10)
         self.create_subscription(Odometry, '/odom', self._on_odom, 10)
         self.client = ActionClient(self, NavigateToPose, 'navigate_to_pose')
 
@@ -196,6 +198,8 @@ class PatrolNode(Node):
                 self._finish_station('SUCCESS')
 
     def _start_next_station(self):
+        # One start/end pair per station, independent of navigation retries.
+        self.station_pub.publish(Int32(data=self.idx + 1))
         wp = self.waypoints[self.idx]
         self.state = NAVIGATING
         self.retries = 0
@@ -296,6 +300,7 @@ class PatrolNode(Node):
         self.cmd_pub.publish(Twist())
 
     def _finish_station(self, result):
+        self.station_pub.publish(Int32(data=-(self.idx + 1)))
         wp = self.waypoints[self.idx]
         duration = self._now() - self.t_station_start
         self._log_row(wp['name'], result, duration, self.retries)
@@ -340,11 +345,11 @@ def main(args=None):
     node = PatrolNode()
     try:
         rclpy.spin(node)
-    except KeyboardInterrupt:
+    except (KeyboardInterrupt, ExternalShutdownException):
         pass
     finally:
         node.destroy_node()
-        rclpy.shutdown()
+        rclpy.try_shutdown()
 
 
 if __name__ == '__main__':

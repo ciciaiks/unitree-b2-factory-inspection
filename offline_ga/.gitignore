@@ -1,0 +1,10 @@
+!zones.csv
+!roads.csv
+!tasks.csv
+!overrides.csv
+output/dynamic/
+!stress_zones.csv
+output/stress/
+output/plant/
+output/scored/
+output/scored_map/

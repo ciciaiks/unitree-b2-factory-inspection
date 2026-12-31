@@ -1,0 +1,35 @@
+{
+  "urgent_min": 80,
+  "regular_min": 50,
+  "max_wait_s": 900,
+  "deadline_guard_s": 60,
+  "max_detour_m": 12,
+  "max_extra_s": 300,
+  "rules": {
+    "safety":       {"score": 100, "label": "安全停机", "mode": "stop"},
+    "alarm":        {"score": 95, "label": "关键设备报警"},
+    "abnormal":     {"score": 85, "label": "设备状态异常"},
+    "missed":       {"score": 70, "label": "关键目标漏检"},
+    "recheck":      {"score": 55, "label": "读数复核"},
+    "photo":        {"score": 30, "label": "补拍设备图像"},
+    "routine":      {"score": 15, "label": "一般环境复查"}
+  },
+  "constraints": {
+    "battery": 100, "block": 100, "close": 100, "open": 50, "unblock": 50
+  },
+  "events": [
+    {"at": 45, "kind": "alarm", "zone": "B", "within_s": 360},
+    {"at": 55, "kind": "abnormal", "zone": "C", "within_s": 720},
+    {"at": 210, "kind": "photo", "zone": "D"},
+    {"at": 300, "kind": "routine", "zone": "A"},
+    {"at": 370, "kind": "close", "zone": "D"},
+    {"at": 540, "kind": "open", "zone": "D"},
+    {"at": 670, "kind": "仪表反光复查", "zone": "B", "score": 32},
+    {"at": 880, "kind": "battery", "pct": 23},
+    {"at": 1230, "kind": "block", "from": "BASE", "to": "C"},
+    {"at": 1480, "kind": "unblock", "from": "BASE", "to": "C"},
+    {"at": 1560, "kind": "missed", "zone": "A", "within_s": 950},
+    {"at": 1920, "kind": "photo", "zone": "B"},
+    {"at": 2170, "kind": "未分类现场反馈", "zone": "D"}
+  ]
+}

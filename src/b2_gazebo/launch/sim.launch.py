@@ -12,6 +12,7 @@
 """
 
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -50,6 +51,30 @@ def generate_launch_description():
             'B2_MODEL 只支持 walkik / walklio，当前为 %r' % model)
     world_file = os.path.join(pkg_share, 'worlds', 'factory.world')
     rviz_config = os.path.join(pkg_share, 'rviz', 'sim.rviz')
+    coverage = os.environ.get('B2_COVERAGE') == '1'
+    if coverage:
+        plant = os.environ.get('B2_PLANT') == '1'
+        layout = 'plant.rviz' if plant else 'coverage.rviz'
+        rviz_config = os.path.join(pkg_share, 'rviz', layout)
+        # Fit both the coverage layer and live RGB on small VM desktops.
+        if os.environ.get('DISPLAY') and shutil.which('xdpyinfo'):
+            try:
+                info = subprocess.check_output(['xdpyinfo'], text=True, timeout=2)
+                match = re.search(r'dimensions:\s+(\d+)x(\d+)', info)
+                if match:
+                    width, height = map(int, match.groups())
+                    scale = max(10, min(31, (width-430)//38, (height-235)//22))
+                    if plant:
+                        scale = max(6, min(14, (width-430)//88, (height-235)//50))
+                    with open(rviz_config, encoding='utf-8') as f:
+                        config = f.read().replace('Scale: 14' if plant else 'Scale: 31', f'Scale: {scale}')
+                    config = config.replace('Width: 1660', f'Width: {min(width-20,1660)}')
+                    config = config.replace('Height: 1020', f'Height: {min(height-80,1020)}')
+                    rviz_config = os.path.join(tempfile.gettempdir(), 'b2_'+layout)
+                    with open(rviz_config,'w', encoding='utf-8') as f:
+                        f.write(config)
+            except (OSError, subprocess.SubprocessError):
+                pass
 
     # 物理模式：dynamic（默认，planar_move 能推动模型）；
     #           static 在 Gazebo11 下推不动模型（按键无反应），只留作备用
@@ -65,11 +90,13 @@ def generate_launch_description():
             '  sudo apt install -y ros-humble-xacro')
     try:
         cmd = [xacro_bin, xacro_file, 'physics:=%s' % physics]
+        if coverage:
+            cmd.append('inspection:=true')
         robot_xml = subprocess.check_output(
             cmd, text=True, stderr=subprocess.STDOUT)
     except subprocess.CalledProcessError as exc:
         raise RuntimeError('xacro 生成 URDF 失败：\n%s' % exc.output) from exc
-    urdf_path = os.path.join(tempfile.gettempdir(), 'b2_gazebo_sim.urdf')
+    urdf_path = os.path.join(tempfile.gettempdir(), 'b2_coverage.urdf' if coverage else 'b2_gazebo_sim.urdf')
     with open(urdf_path, 'w', encoding='utf-8') as f:
         f.write(robot_xml)
 
@@ -83,6 +110,7 @@ def generate_launch_description():
     # 保险杠开关走环境变量：B2_BUMPER=off 只关掉"拦截"，节点照样转发指令，
     # 避免出现"节点没起来 -> /cmd_vel_safe 没人发 -> 狗完全不能动"的死路。
     bumper_on = os.environ.get('B2_BUMPER', 'on').strip().lower() != 'off'
+    predictive = bumper_on and os.environ.get('B2_AVOIDANCE') == 'predictive'
 
     declare_args = [
         DeclareLaunchArgument(
@@ -110,6 +138,7 @@ def generate_launch_description():
         parameters=[{
             'use_sim_time': True,
             'front_margin': 0.12 if bumper_on else -1.0,
+            'predictive': predictive,
             'back_margin': 0.12 if bumper_on else -1.0,
             'side_margin': 0.10 if bumper_on else -1.0,
         }],
@@ -221,8 +250,14 @@ def generate_launch_description():
                          'direction': 1.0,
                          'world_anchor': True,
                          'fk_feedback': False,
-                         'cmd_topic': '/cmd_vel'}])]),
+                         'cmd_topic': '/cmd_vel_safe' if predictive else '/cmd_vel'}])]),
     ]
+
+    if coverage:
+        gait_nodes.append(TimerAction(period=t0 + 2.5, actions=[Node(
+            package='controller_manager', executable='spawner',
+            arguments=['gimbal_controller', '--controller-manager', '/controller_manager'],
+            output='screen')]))
 
     return LaunchDescription(
         declare_args

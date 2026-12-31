@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>B2 · 厂区巡检调度回放</title>
+<style>
+*{box-sizing:border-box}body{background:#f1f4f6;color:#142f40;margin:0;font:14px/1.55 "Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1280px;margin:auto;padding:24px}header,.bar,.row,.steps,.kpis,.split{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.bar,.row{justify-content:space-between}header b{letter-spacing:2px;font-size:13px;color:#14695f}
+h1,h2,h3,p{margin:0}h1{font-size:26px}h2{font-size:18px}h3{font-size:16px}small,.muted{color:#526b78;font-size:13px}section,.panel{background:white;border:1px solid #dfe6eb;border-radius:14px;padding:18px;margin-top:14px}
+.kpis span{min-width:95px;padding-left:14px;border-left:1px solid #d6dfe4}.kpis strong{font-size:20px;display:block}
+button,select{font:inherit;border:1px solid #ccd9df;background:white;border-radius:7px;padding:7px 11px;color:inherit;cursor:pointer}
+button:hover{background:#eef5f7}button:disabled{opacity:.4;cursor:default}select{min-width:300px;max-width:100%}
+#types{display:flex;overflow:auto;gap:7px;margin-top:14px;padding-bottom:5px}#types button{flex:none;text-align:left;font-size:13px}#types .active{background:#133b4d;color:white;border-color:#133b4d}
+#details{margin-top:12px;background:#e8f5f1;border-radius:9px;padding:11px 14px;color:#105549}#details b{margin-right:12px}
+.split{align-items:stretch;gap:14px}.panel{flex:1 1 410px;min-width:0}.steps{gap:5px;margin-top:10px;font-weight:600}
+.steps b{display:inline-block;padding:4px 9px;border-radius:5px;background:#edf1f5}.steps b.first{color:white;background:var(--ink)}
+.steps i{font-style:normal;color:#8aa0aa}.panel strong{color:var(--ink)}svg{display:block;width:100%;margin:8px 0}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;white-space:nowrap;margin-top:10px;text-align:right;font-size:13px}
+td,th{padding:8px 12px;border-bottom:1px solid #e9eef1}th{background:#f1f5f7;font-weight:500;color:#445e6c}td:first-child,th:first-child{text-align:left}
+.warn{color:#b04522;font-weight:bold}.ok{color:#087563;font-weight:bold}.activeRow{background:#e6f6f1}footer{margin-top:12px;font-size:13px;color:#526b78}
+@media(max-width:600px){main{padding:10px}section,.panel{padding:12px}select{min-width:0;width:100%}h1{font-size:21px}}
+</style>
+<main>
+<header><div><b>B2　 /　 离线仿真</b><h1>厂区巡检调度回放</h1></div><div id="kpis" class="kpis"></div></header>
+<section>
+<div class="bar"><h2>事件回放</h2><div class="row"><button id="prev">← 上一步</button><select id="pick" aria-label="选择事件"></select><button id="next">下一步 →</button></div></div>
+<div id="types"></div><div id="details"></div></section>
+<div class="split"><div id="left" class="panel" style="--ink:#546b86"></div><div id="right" class="panel" style="--ink:#007867"></div></div>
+<footer>两侧从同一决策位置出发。圆圈标示当前位置，方块为充电桩。示意图按厂区中心绘制，数字为访问序号，箭头仅表示访问顺序。后续事件可能再次改变计划。</footer>
+<section id="queue" hidden><div class="row"><h2>事件队列</h2><span class="muted" id="policy"></span></div><div class="scroll" id="queueRows"></div></section>
+<section><div class="row"><h2>决策时的厂区状态</h2><span id="roads" class="muted"></span></div><div id="state" class="scroll"></div></section>
+<section id="resolutions" hidden><h2>本次仿真 · 事件处理结果</h2><div class="scroll" id="jobRows"></div></section>
+<section><div class="row"><h2>实际执行与剩余电量</h2><span class="muted">橙线为保留电量，竖线为选中事件的处理时刻</span></div><div id="battery"></div>
+<div id="end"></div><div id="records" class="scroll"></div></section>
+<footer>固定任务使用整段成本，途中事件在下一次决策时生效。时钟以仿真开始为零点。电量为模型估计，封路仅影响指定方向。A–D 成本来自全厂日志片段，E–H 是扩展示例。修改配置后请重新运行 run.bat。</footer>
+</main>
+<script>
+const sim=__SIMULATION__;
+if(sim.stress) document.querySelector('h1').textContent+=' · 密集周期测试';
+if(sim.plant) document.querySelector('h1').textContent+=' · 原厂四区';
+const {zones,frames,records,config}=sim;
+const el=id=>document.getElementById(id), ids=Object.keys(zones);
+const fmt=n=>n.toFixed(1), esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+const clock=t=>[Math.floor(t/60),Math.floor(t%60)].map(x=>String(x).padStart(2,'0')).join(':');
+const label=i=>i==='BASE'?'桩':i||'待定';
+const done=records.filter(r=>r.due!=null);
+const types={urgent:'紧急',block:'封路',unblock:'通路',close:'禁入',open:'开放',battery:'电量',period:'周期',start:'初始'};
+el('kpis').innerHTML=[['巡检完成',done.length+' 次'],['按时完成',done.filter(r=>r.finish<=r.due).length+' 次'],['回桩',records.filter(r=>r.action==='返航').length+' 次'],['结束电量',fmt(sim.remaining)+'%']].map(([k,v])=>'<span>'+k+'<strong>'+v+'</strong></span>').join('');
+const table=(headers,rows)=>'<table><thead><tr>'+headers.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+function badge(n){
+ if(n==null)return '待分级';
+ const cls=n>=sim.policy.urgent_min?'warn':n>=sim.policy.regular_min?'ok':'muted';
+ return '<span class="'+cls+'">'+n+' 分</span>';
+}
+function jobTable(rows,outcome){
+ return rows.length?table(['任务','厂区','触发','基础分','当前分','处理方式','增加转场','时限',outcome?'结果':'状态'],
+   rows.map(j=>[esc(j.title),esc(j.zone),clock(j.at),badge(j.score),badge(j.effective??j.score),esc(j.mode||'—'),
+      j.detour_m==null?'—':fmt(j.detour_m)+' m',j.deadline==null?'—':clock(j.deadline),
+      esc(j.status)+(j.finish==null?'':' '+clock(j.finish))])):'<p class="muted">当前没有待处理事件</p>';
+}
+if(sim.policy){
+ const p=sim.policy;
+ document.querySelector('h1').textContent='厂区调度 · 事件分级回放';
+ el('queue').hidden=el('resolutions').hidden=false;
+ el('policy').textContent='优先 ≥ '+p.urgent_min+' 分　常规 ≥ '+p.regular_min+' 分　顺路 ≤ '+p.max_detour_m+' m / '+p.max_extra_s+' s';
+ el('jobRows').innerHTML=jobTable(sim.jobs,true);
+ document.querySelector('header b').textContent='B2　 /　 '+sim.source;
+ document.querySelector('main > footer:last-child').textContent='区域任务结束后决策。封路、禁入和返程约束始终生效。事件分数只用于本次任务。顺路成本按新增转场里程计算，另计完整区内巡检。未分级事件等候人工复核。';
+}
+function measuredMap(f,route,k,ink){
+ const g=sim.grid, [x0,y0]=g.origin;
+ const xy=([x,y])=>[(x-x0)/g.res,g.height-(y-y0)/g.res];
+ const line=(pts,color,width,dash='')=>'<polyline points="'+pts.map(p=>xy(p).join(',')).join(' ')+'" stroke="'+color+'" stroke-width="'+width+'" fill="none" stroke-linejoin="round" stroke-dasharray="'+dash+'"/>';
+ let s='<svg viewBox="0 0 '+g.width+' '+g.height+'"><rect width="100%" height="100%" fill="white"/><image width="100%" height="100%" opacity=".59" href="data:image/png;base64,'+g.png+'"/>';
+ for(let [id,pts] of Object.entries(g.segments))s+=line(pts,route.includes(id)?ink:'#94a4b3',2,'4 2');
+ let a=f.pos;
+ for(let [j,b] of route.entries()){
+   const pts=g.paths[a+'-'+b];
+   if(pts && pts.length>2){
+     s+=line(pts,ink,j?2.4:4);
+     const mid=Math.floor(pts.length/2);
+     const [x,y]=xy(pts[mid]),[u,v]=xy(pts[Math.min(mid+3,pts.length-1)]);
+     s+='<path d="M-7 -5L5 0L-7 5Z" fill="'+ink+'" transform="translate('+x+' '+y+')rotate('+Math.atan2(v-y,u-x)*180/Math.PI+')"/>';
+   }
+   a=b;
+ }
+ for(let [id,p] of Object.entries(g.labels)){
+   const [x,y]=xy(p),idx=route.indexOf(id);
+   const txt=id==='BASE'?'桩':(idx<0?'':(idx+1)+' · ')+id;
+   s+='<g transform="translate('+x+' '+y+')"><rect x="-24" y="-13" width="48" height="26" rx="6" fill="'+(idx<0?'#516370':ink)+'" stroke="'+(id===f.pos?'#e18b43':'white')+'" stroke-width="'+(id===f.pos?4:1)+'"/><text text-anchor="middle" fill="white" y="5" font-size="14" font-weight="bold">'+txt+'</text></g>';
+ }
+ return s+'</svg>';
+}
+if(sim.grid){
+ const note=document.querySelector('main > footer');
+ note.textContent='地图来自 FAST-LIO 点云投影。实线为栅格转场路径，虚线为厂区内部参考路线，橙框为当前位置。重叠路段按上方顺序读取。此图为离线调度推演。';
+ if(!sim.grid.grid_candidate)note.innerHTML+='<br><b class="warn">候选路线未通过原始栅格净距验收，仅用于调度仿真。A 区需复核。</b>';
+}
+function map(f,route,k,ink) {
+ if(sim.grid)return measuredMap(f,route,k,ink);
+ const nodes={BASE:{entry:config.base},...zones};
+ const center=id=>id==='BASE'?config.base:(config.map_centers?.[id]||nodes[id].entry);
+ const points=Object.keys(nodes).map(center);
+ const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);
+ const mid=a=>(Math.max(...a)+Math.min(...a))/2;
+ const scale=Math.min(465/Math.max(1,Math.max(...xs)-Math.min(...xs)),218/Math.max(1,Math.max(...ys)-Math.min(...ys)));
+ const xy=p=>[285+(p[0]-mid(xs))*scale,141-(p[1]-mid(ys))*scale];
+ let s='<svg viewBox="0 0 570 300"><defs><marker id="arr'+k+'" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="'+ink+'"/></marker></defs><rect width="570" height="300" fill="#f8fafb" rx="10"/>';
+ for(let x=25;x<570;x+=40)s+='<path d="M'+x+' 0v300" stroke="#eef2f5"/>';
+ for(let y=20;y<300;y+=40)s+='<path d="M0 '+y+'h570" stroke="#eef2f5"/>';
+ const seq=[f.pos,...route];
+ for(let i=1;i<seq.length;i++){
+   let [a,b]=xy(center(seq[i-1])),[x,y]=xy(center(seq[i]));
+   let len=Math.hypot(x-a,y-b);
+   if(len<1)continue;
+   let dx=(x-a)/len,dy=(y-b)/len,pad=Math.min(16,len*.27);
+   s+='<path d="M'+(a+dx*pad)+' '+(b+dy*pad)+' Q'+((a+x)/2-10*dy)+' '+((b+y)/2+10*dx)+' '+(x-dx*pad)+' '+(y-dy*pad)+'" fill="none" stroke="'+ink+'" stroke-width="'+(i===1?3.6:1.8)+'" marker-end="url(#arr'+k+')" opacity="'+(i===1?1:.75)+'"/>';
+ }
+ for(const [id,z] of Object.entries(nodes)){
+   const [x,y]=xy(center(id)),idx=route.indexOf(id);
+   const color=id==='BASE'?'#243d51':idx<0?'#92a4af':ink;
+   if(id===f.pos)s+='<circle cx="'+x+'" cy="'+y+'" r="17" fill="none" stroke="#da752b" stroke-width="2.5"/>';
+   s+='<g transform="translate('+x+' '+y+')" text-anchor="middle" font-size="13" font-weight="bold"><rect x="-12" y="-12" width="24" height="24" rx="'+(id==='BASE'?4:12)+'" fill="'+color+'"/><text y="5" fill="white">'+label(id)+'</text>';
+   if(id!=='BASE')s+='<text y="'+(y>245?-18:29)+'" fill="#223f50" stroke="#f8fafb" stroke-width="4" paint-order="stroke">'+(idx>=0?(idx+1)+' · ':'')+esc(z.name)+'</text>';
+   s+='</g>';
+ }
+ return s+'</svg>';
+}
+function panel(k,title,f,route,bat,ink){
+ const steps=route.map((i,j)=>'<i>→</i><b class="'+(j===0?'first':'')+'">'+(i==='BASE'&&(j<route.length-1||(!j&&f.pos==='BASE'))?'回桩充电':label(i))+'</b>').join('');
+ el(k).innerHTML='<div class="row"><h3>'+title+'</h3><strong>'+fmt(bat)+'%</strong></div><div class="steps"><span>'+label(f.pos)+'</span>'+ (steps||'　暂无计划')+'</div>'+map(f,route,k,ink);
+}
+function battery(t){
+ const x=t=>45+1030*t/Math.max(1,sim.end),y=b=>150-1.32*b;
+ let s='<svg viewBox="0 0 1100 184">';
+ for(const v of [100,50,config.reserve_pct,0])s+='<text x="2" y="'+(y(v)+4)+'" font-size="12">'+v+'%</text><path stroke="'+(v===config.reserve_pct?'#db782e':'#dae4e8')+'" stroke-dasharray="5 4" d="M45 '+y(v)+'h1030"/>';
+ for(let i=0;i<=8;i++)s+='<text x="'+x(i*sim.end/8)+'" y="177" text-anchor="middle" font-size="12">'+clock(i*sim.end/8)+'</text>';
+ let last=config.battery_pct;
+ for(const r of records){
+   let X=x(r.start),X2=x(r.finish);
+   s+='<path d="M'+X+' '+y(last)+'V'+y(r.old)+'" stroke="#c04b2a" stroke-width="3"/><path d="M'+X+' '+y(r.old)+' L'+X2+' '+y(r.bat)+'" stroke="'+(r.action==='充电'?'#3573b2':'#007867')+'" stroke-width="3"/>';
+   if(X2-X>20)s+='<text font-size="12" text-anchor="middle" x="'+((X+X2)/2)+'" y="'+(y((r.old+r.bat)/2)-7)+'">'+(r.target==='BASE'?r.action:label(r.target))+'</text>';
+   last=r.bat;
+ }
+ el('battery').innerHTML=s+'<path d="M'+x(t)+' 6v146" stroke="#243d51" stroke-width="1.8"/></svg>';
+}
+el('end').textContent=(sim.reason||'仿真结束')+'　'+clock(sim.end)+'　位置 '+label(sim.location)+'　已发布待办 '+(sim.pending.join('、')||'无');
+el('records').innerHTML=table(['执行动作','出发','完成','里程 m','转场 m','区内 s','剩余电量','含返程最低需求','截止','超期'],records.map(r=>[
+ r.action+'　'+label(r.origin)+' → '+label(r.target),clock(r.start),clock(r.finish),fmt(r.meters),r.transfer_m==null?'—':fmt(r.transfer_m),r.service_s??'—',fmt(r.bat)+'%',r.required==null?'—':fmt(r.required)+'%',r.due==null?'—':clock(r.due),r.due==null?'—':r.finish>r.due?'<span class="warn">'+fmt(r.finish-r.due)+' s</span>':'<span class="ok">按时</span>']));
+const pick=el('pick');
+frames.forEach((f,i)=>{
+  const o=document.createElement('option');o.textContent=clock(f.time)+'　'+f.title;pick.append(o);
+  const b=document.createElement('button');b.textContent=clock(f.time)+' '+(Object.hasOwn(types,f.kind)?types[f.kind]:f.title)+(f.score!=null?' '+f.score+'分':'');b.onclick=()=>show(i);el('types').append(b);
+});
+function show(i){
+ let f=frames[i];pick.selectedIndex=i;
+ el('prev').disabled=i===0;el('next').disabled=i===frames.length-1;
+ [...el('types').children].forEach((b,j)=>b.className=j===i?'active':'');
+ const current=el('types').children[i];el('types').scrollLeft=current.offsetLeft-el('types').offsetLeft-el('types').clientWidth/2;
+ let diff=f.before[0]===f.after[0]?'首步保持不变':'首步由 '+label(f.before[0])+' 改为 '+label(f.after[0]);
+ el('details').innerHTML='<b>'+esc(f.title)+'</b>'+clock(f.at)+' 触发　'+clock(f.time)+' 决策　当前位置 '+label(f.pos)+'　'+(i?diff:'从充电桩出发');
+ panel('left',i?'事件前 · 原计划':'起始状态',f,f.before,f.old,'#546b86');
+ panel('right',i?'事件后 · 新计划':'初始计划',f,f.after,f.bat,'#007867');
+ el('roads').textContent='封闭道路　'+(f.blocked.map(r=>r.join(' → ')).join('、')||'无');
+ if(sim.policy){
+   el('queueRows').innerHTML=jobTable(f.jobs,false);
+   if(f.score!=null)el('details').innerHTML+='　'+badge(f.score);
+ }
+ el('state').innerHTML=table(['厂区','区内固定耗时','周期','截止时间',sim.policy?'事件原分':'基础权重',sim.policy?'当前分数':'动态权重','即时状态'],f.state.map(r=>{
+   let z=zones[r.id];return [r.id+'　'+esc(z.name),fmt(z.seconds)+' s',z.period+' s',clock(r.due),sim.policy?(r.base??'—'):z.weight,sim.policy?(r.base==null?'—':badge(r.weight)):(r.pending?fmt(r.weight):'—'),(r.urgent?'<span class="warn">紧急　</span>':'')+r.state];
+ }));
+ battery(f.time);
+ [...el('records').querySelectorAll('tbody tr')].forEach((row,j)=>row.className=records[j].start===f.time?'activeRow':'');
+}
+pick.onchange=()=>show(pick.selectedIndex);
+el('prev').onclick=()=>show(pick.selectedIndex-1);
+el('next').onclick=()=>show(pick.selectedIndex+1);
+show(Math.max(0,frames.findIndex(f=>sim.policy?f.jobs.some(j=>j.mode==='顺路插入'&&f.after.includes(j.zone)&&!f.before.includes(j.zone)&&sim.jobs.some(x=>x.id===j.id&&x.mode==='顺路插入')):f.kind==='urgent')));
+</script>
+</html>

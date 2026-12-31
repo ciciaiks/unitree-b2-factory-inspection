@@ -41,6 +41,7 @@ def generate_launch_description():
     declare_args = [
         DeclareLaunchArgument('gui', default_value='true'),
         DeclareLaunchArgument('use_rviz', default_value='true'),
+        DeclareLaunchArgument('world', default_value=os.path.join(pkg_share, 'worlds', 'factory.world')),
         DeclareLaunchArgument('z', default_value='0.505'),
         DeclareLaunchArgument('yaw', default_value='0.0'),
         DeclareLaunchArgument('x', default_value='0.0'),
@@ -49,6 +50,7 @@ def generate_launch_description():
                               description='是否启动自动巡游（false 时用键盘遥控）'),
         DeclareLaunchArgument('map_dir', default_value=os.path.expanduser('~/b2_ws/maps')),
         DeclareLaunchArgument('map_name', default_value='factory_map_lio'),
+        DeclareLaunchArgument('pcd_name', default_value='factory_map_lio_3d'),
     ]
 
     sim = IncludeLaunchDescription(
@@ -56,6 +58,7 @@ def generate_launch_description():
             os.path.join(pkg_share, 'launch', 'sim.launch.py')),
         launch_arguments={
             'gui': LaunchConfiguration('gui'),
+            'world': LaunchConfiguration('world'),
             # sim.launch 自带的 RViz 是步态/2D 巡检用的 sim.rviz（没有 3D 点云显示），
             # 这里关掉它，改用本文件下面单独起的 lio.rviz
             'use_rviz': 'false',
@@ -117,7 +120,7 @@ def generate_launch_description():
         parameters=[{
             'use_sim_time': True,
             'save_dir': LaunchConfiguration('map_dir'),
-            'save_name': 'factory_map_lio_3d',
+            'save_name': LaunchConfiguration('pcd_name'),
         }],
     )
 

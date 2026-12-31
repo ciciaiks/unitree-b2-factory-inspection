@@ -1,0 +1,61 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:macro name="axis_interface" params="joint">
+    <joint name="${joint}">
+      <command_interface name="position"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+  </xacro:macro>
+  <xacro:macro name="head_control">
+    <xacro:axis_interface joint="head_pan"/>
+    <xacro:axis_interface joint="head_tilt"/>
+  </xacro:macro>
+  <link name="inspection_pan">
+    <inertial><origin xyz="0 0 0"/><mass value="0.4"/>
+      <inertia ixx=".004" iyy=".004" izz=".002" ixy="0" ixz="0" iyz="0"/></inertial>
+    <visual><origin xyz="0 0 -0.198"/><geometry><cylinder radius=".031" length=".38"/></geometry>
+      <material name="mast"><color rgba=".16 .2 .25 1"/></material></visual>
+    <visual><origin xyz="0 0 -.09"/><geometry><cylinder radius=".079" length=".085"/></geometry>
+      <material name="warning"><color rgba="1 .57 .04 1"/></material></visual>
+    <visual><origin xyz="0 .082 -.035"/><geometry><box size=".05 .023 .14"/></geometry>
+      <material name="mast"/></visual>
+  </link>
+  <joint name="head_pan" type="revolute">
+    <parent link="base_link"/><child link="inspection_pan"/>
+    <origin xyz="0 0 .495"/><axis xyz="0 0 1"/>
+    <limit lower="-3.142" upper="3.142" effort="20" velocity="4.5"/>
+  </joint>
+  <link name="inspection_camera">
+    <inertial><mass value=".22"/>
+      <inertia ixx=".001" iyy=".001" izz=".001" ixy="0" ixz="0" iyz="0"/></inertial>
+    <visual><geometry><box size=".16 .14 .115"/></geometry><material name="warning"/></visual>
+    <visual><origin xyz=".092 0 0" rpy="0 1.570796 0"/>
+      <geometry><cylinder radius=".042" length=".038"/></geometry><material name="mast"/></visual>
+  </link>
+  <joint name="head_tilt" type="revolute">
+    <parent link="inspection_pan"/><child link="inspection_camera"/>
+    <axis xyz="0 1 0"/><limit lower="-1.48" upper="1.48" effort="20" velocity="4.5"/>
+  </joint>
+  <link name="inspection_optical"/>
+  <joint name="inspection_optical_frame" type="fixed">
+    <parent link="inspection_camera"/><child link="inspection_optical"/>
+    <origin xyz=".115 0 0" rpy="-1.57079632679 0 -1.57079632679"/>
+  </joint>
+  <gazebo reference="inspection_pan"><gravity>false</gravity><material>Gazebo/Black</material></gazebo>
+  <gazebo reference="inspection_camera">
+    <gravity>false</gravity><material>Gazebo/Orange</material>
+    <sensor name="inspection_rgb" type="camera">
+      <pose>.115 0 0 0 0 0</pose>
+      <always_on>true</always_on><update_rate>8</update_rate><visualize>false</visualize>
+      <camera>
+        <horizontal_fov>1.57079632679</horizontal_fov>
+        <image><width>960</width><height>540</height><format>R8G8B8</format></image>
+        <clip><near>0.04</near><far>55</far></clip>
+      </camera>
+      <plugin name="inspection_rgb" filename="libgazebo_ros_camera.so">
+        <camera_name>inspection</camera_name><frame_name>inspection_optical</frame_name>
+      </plugin>
+    </sensor>
+  </gazebo>
+</robot>

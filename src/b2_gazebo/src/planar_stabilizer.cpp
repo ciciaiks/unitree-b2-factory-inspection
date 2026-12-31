@@ -92,6 +92,9 @@ public:
     if (sdf->HasElement("hold_height")) {
       hold_height_ = sdf->Get<bool>("hold_height");
     }
+    if (sdf->HasElement("kinematic_level")) {
+      kinematic_level_ = sdf->Get<bool>("kinematic_level");
+    }
     last_update_ = gazebo::common::Time::Zero;
 
     if (!rclcpp::ok()) {
@@ -149,13 +152,19 @@ private:
     // ---- 姿态保持 ----
     // 只清角速度不够：每个物理步的接触冲量都会留下一点倾角，累积起来机身就翻了。
     // x/y 用物理解算出来的值，不做任何改动（位移必须由腿蹬地产生）。
-    // 注意：绝对不能用 SetWorldPose 硬掰姿态——Gazebo 会顺带清零线速度，
-    // 腿推出来的位移每步都被抹掉，表现就是走一步回原点。
-    // 这里用角速度 PD 把 roll/pitch 拉回 0，完全不碰线速度。
+    // 足地驱动模式保留角速度 PD。运动学模型只校正横滚和俯仰，
+    // 之后用上面缓存的平面速度和偏航速度恢复 planar_move 的输出。
     const double roll = pose.Rot().Roll();
     const double pitch = pose.Rot().Pitch();
     double wr = std::clamp(-level_gain_ * roll - level_damping_ * ang.X(), -2.0, 2.0);
     double wp = std::clamp(-level_gain_ * pitch - level_damping_ * ang.Y(), -2.0, 2.0);
+    if (kinematic_level_ && hold_height_) {
+      wr = wp = 0.0;
+      if (std::abs(roll) > 1e-5 || std::abs(pitch) > 1e-5) {
+        pose.Rot() = ignition::math::Quaterniond(0.0, 0.0, pose.Rot().Yaw());
+        model_->SetWorldPose(pose);
+      }
+    }
 
     // ---- 高度 PD + 角速度抑制 + 水平速度阻尼 ----
     // 水平阻尼很关键：腿一旦把机身推起来，如果不加阻力，它会一直滑（漂移），
@@ -258,6 +267,7 @@ private:
   double yaw_damping_{0.95};
   double linear_damping_{1.5};
   bool hold_height_{true};
+  bool kinematic_level_{false};
   bool publish_odom_{true};
   double body_mass_{74.0};
   double support_ratio_{0.6};

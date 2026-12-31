@@ -1,0 +1,363 @@
+{
+  "epoch": 1934.6,
+  "initial": [
+    "D",
+    "C",
+    "B",
+    "A",
+    "BASE"
+  ],
+  "stages": [
+    {
+      "area": "D",
+      "start_s": 0.0,
+      "end_s": 100.0,
+      "meters": 41.5,
+      "estimated_battery_pct": 83.66
+    },
+    {
+      "area": "B",
+      "start_s": 100.0,
+      "end_s": 259.9,
+      "meters": 73.54,
+      "estimated_battery_pct": 76.55
+    },
+    {
+      "area": "C",
+      "start_s": 259.9,
+      "end_s": 513.9,
+      "meters": 109.28,
+      "estimated_battery_pct": 66.13
+    },
+    {
+      "area": "A",
+      "start_s": 513.9,
+      "end_s": 1007.3,
+      "meters": 206.04,
+      "estimated_battery_pct": 48.01
+    },
+    {
+      "area": "BASE",
+      "start_s": 1007.3,
+      "end_s": 1364.7,
+      "meters": 181.8,
+      "estimated_battery_pct": 32.92
+    }
+  ],
+  "jobs": [
+    {
+      "id": 1,
+      "kind": "alarm",
+      "title": "关键设备报警",
+      "zone": "B",
+      "score": 95,
+      "at": 45,
+      "received": 45.0,
+      "deadline": 405,
+      "status": "完成",
+      "mode": "优先处置",
+      "finish": 259.9000000000001,
+      "detour_m": null,
+      "effective": 95
+    },
+    {
+      "id": 2,
+      "kind": "abnormal",
+      "title": "设备状态异常",
+      "zone": "C",
+      "score": 85,
+      "at": 55,
+      "received": 55.0,
+      "deadline": 775,
+      "status": "完成",
+      "mode": "优先处置",
+      "finish": 513.9000000000001,
+      "detour_m": null,
+      "effective": 85
+    },
+    {
+      "id": 3,
+      "kind": "routine",
+      "title": "一般环境复查",
+      "zone": "A",
+      "score": 15,
+      "at": 65,
+      "received": 65.0,
+      "deadline": null,
+      "status": "完成",
+      "mode": "同区合并",
+      "finish": 1007.3000000000002,
+      "detour_m": 0,
+      "effective": 15
+    },
+    {
+      "id": 4,
+      "kind": "未分类现场反馈",
+      "title": "未分类现场反馈",
+      "zone": "D",
+      "score": null,
+      "at": 70,
+      "received": 70.0,
+      "deadline": null,
+      "status": "待人工分级",
+      "mode": "不自动派工",
+      "finish": null,
+      "detour_m": null
+    }
+  ],
+  "pending": [],
+  "images": 21,
+  "final": {
+    "task": "FULL",
+    "phase": "DONE",
+    "index": 12,
+    "total": 12,
+    "xyz": [
+      -5.399906213848723,
+      -5.571114963711274,
+      1.5856981819754865,
+      0.5049999999999978
+    ],
+    "head": [
+      3.885780586188048e-16,
+      0.32999999999999874
+    ],
+    "frames": 4436,
+    "pct": [
+      100.0,
+      100.0,
+      100.0
+    ],
+    "meters": [
+      "236",
+      "418"
+    ],
+    "distance": 612.17,
+    "ground_by_tank": [
+      100.0,
+      100.0,
+      100.0,
+      100.0
+    ],
+    "seconds": 1364.2,
+    "fresh": true,
+    "pipe": 100.0,
+    "road": 99.57,
+    "oxygen": 100.0,
+    "stations": {
+      "D-P1": true,
+      "D-P2": true,
+      "D-P3": true,
+      "D-V1": true,
+      "D-V2": true,
+      "D-V3": true,
+      "C-V1": true,
+      "C-V2": true,
+      "C-V3": true,
+      "C-M1": true,
+      "C-M2": true,
+      "C-F1": true,
+      "C-F2": true
+    },
+    "oxygen_by_tank": [
+      100.0,
+      100.0
+    ],
+    "docked": true,
+    "image_stamp": 3299.242,
+    "dock_error": 0.029
+  },
+  "samples": 13596,
+  "max_sample_interval": 0.2,
+  "min_box_gap_m": 0.529,
+  "min_cart_gap_m": 1.124,
+  "min_cart_rect_gap_m": 1.214,
+  "closest_cart_t": 2209.3,
+  "crossing": [
+    {
+      "t": 2203.182,
+      "crossing": "wait",
+      "pose": [
+        13.67414367448159,
+        0.027676199829715992,
+        3.1385857449502925,
+        0.5050000000000004
+      ],
+      "observation": null
+    },
+    {
+      "t": 2210.986,
+      "crossing": "release",
+      "pose": [
+        13.594944033253865,
+        0.02791434180573508,
+        3.1385857443097525,
+        0.5050000000000004
+      ],
+      "observation": {
+        "offset": -1.2742606434147583,
+        "outward_mps": 0.6261804567888625
+      }
+    },
+    {
+      "t": 2463.572,
+      "crossing": "wait",
+      "pose": [
+        13.707886271839376,
+        0.028644196038076712,
+        3.1409433996862877,
+        0.5049999999999816
+      ],
+      "observation": null
+    },
+    {
+      "t": 2472.676,
+      "crossing": "release",
+      "pose": [
+        13.598686297871177,
+        0.028715205703412492,
+        3.1409411979130812,
+        0.5049999999999978
+      ],
+      "observation": {
+        "offset": 1.2626281877648462,
+        "outward_mps": 0.6247816396021026
+      }
+    },
+    {
+      "t": 3026.944,
+      "crossing": "wait",
+      "pose": [
+        9.286950751760928,
+        -0.001173135382236195,
+        6.623000728065989e-05,
+        0.5049999999999994
+      ],
+      "observation": null
+    },
+    {
+      "t": 3033.444,
+      "crossing": "release",
+      "pose": [
+        9.39615075176099,
+        -0.0011659030653516371,
+        6.62300072636478e-05,
+        0.5049999999999994
+      ],
+      "observation": {
+        "offset": -1.2692022228390674,
+        "outward_mps": 0.6258465930342724
+      }
+    },
+    {
+      "t": 3090.06,
+      "crossing": "wait",
+      "pose": [
+        13.705063519620536,
+        0.019701561220821073,
+        -3.140155115223616,
+        0.5050000000000008
+      ],
+      "observation": null
+    },
+    {
+      "t": 3095.758,
+      "crossing": "release",
+      "pose": [
+        13.594663631486553,
+        0.019542852814401705,
+        -3.1401551155297907,
+        0.5050000000000008
+      ],
+      "observation": {
+        "offset": 1.2725608190405757,
+        "outward_mps": 0.6366642221680376
+      }
+    }
+  ],
+  "bypass": [
+    2507.786,
+    2980.334
+  ],
+  "yields": [
+    {
+      "t": 2206.0,
+      "duration": 5.8,
+      "min_cart_gap": 1.149,
+      "stopped_samples": 7
+    },
+    {
+      "t": 2450.5,
+      "duration": 10.7,
+      "min_cart_gap": 2.654,
+      "stopped_samples": 103
+    },
+    {
+      "t": 2467.7,
+      "duration": 5.9,
+      "min_cart_gap": 1.153,
+      "stopped_samples": 8
+    },
+    {
+      "t": 3028.5,
+      "duration": 5.7,
+      "min_cart_gap": 1.158,
+      "stopped_samples": 7
+    },
+    {
+      "t": 3090.7,
+      "duration": 6.0,
+      "min_cart_gap": 1.149,
+      "stopped_samples": 8
+    }
+  ],
+  "missed_road_xy": [
+    [
+      -11.1,
+      0.0,
+      0.0
+    ],
+    [
+      -10.9,
+      0.0,
+      0.0
+    ]
+  ],
+  "road_recheck_xy": [
+    [
+      -11.3,
+      0.0
+    ],
+    [
+      -11.1,
+      0.0
+    ],
+    [
+      -10.9,
+      0.0
+    ],
+    [
+      -10.7,
+      0.0
+    ]
+  ],
+  "road_outside_box_seen": 466,
+  "covered_total": {
+    "road": [
+      468,
+      470
+    ],
+    "acid": [
+      12548,
+      12548
+    ],
+    "pipe": [
+      60,
+      60
+    ],
+    "oxygen": [
+      432,
+      432
+    ]
+  }
+}

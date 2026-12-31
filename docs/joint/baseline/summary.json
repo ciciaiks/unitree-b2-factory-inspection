@@ -1,0 +1,225 @@
+{
+  "epoch": 494.9,
+  "initial": [
+    "D",
+    "C",
+    "B",
+    "A",
+    "BASE"
+  ],
+  "stages": [
+    {
+      "area": "D",
+      "start_s": 0.0,
+      "end_s": 99.6,
+      "meters": 41.54,
+      "estimated_battery_pct": 83.66
+    },
+    {
+      "area": "B",
+      "start_s": 99.6,
+      "end_s": 265.7,
+      "meters": 73.52,
+      "estimated_battery_pct": 76.55
+    },
+    {
+      "area": "C",
+      "start_s": 265.7,
+      "end_s": 522.8,
+      "meters": 109.27,
+      "estimated_battery_pct": 66.13
+    },
+    {
+      "area": "A",
+      "start_s": 522.8,
+      "end_s": 1000.6,
+      "meters": 205.83,
+      "estimated_battery_pct": 48.03
+    },
+    {
+      "area": "BASE",
+      "start_s": 1000.6,
+      "end_s": 1358.6,
+      "meters": 182.06,
+      "estimated_battery_pct": 32.92
+    }
+  ],
+  "jobs": [
+    {
+      "id": 1,
+      "kind": "alarm",
+      "title": "关键设备报警",
+      "zone": "B",
+      "score": 95,
+      "at": 45,
+      "received": 45.0,
+      "deadline": 405,
+      "status": "完成",
+      "mode": "优先处置",
+      "finish": 265.70000000000005,
+      "detour_m": null,
+      "effective": 95
+    },
+    {
+      "id": 2,
+      "kind": "abnormal",
+      "title": "设备状态异常",
+      "zone": "C",
+      "score": 85,
+      "at": 55,
+      "received": 55.0,
+      "deadline": 775,
+      "status": "完成",
+      "mode": "优先处置",
+      "finish": 522.8000000000001,
+      "detour_m": null,
+      "effective": 85
+    },
+    {
+      "id": 3,
+      "kind": "routine",
+      "title": "一般环境复查",
+      "zone": "A",
+      "score": 15,
+      "at": 65,
+      "received": 65.0,
+      "deadline": null,
+      "status": "完成",
+      "mode": "同区合并",
+      "finish": 1000.6,
+      "detour_m": 0,
+      "effective": 15
+    },
+    {
+      "id": 4,
+      "kind": "未分类现场反馈",
+      "title": "未分类现场反馈",
+      "zone": "D",
+      "score": null,
+      "at": 70,
+      "received": 70.0,
+      "deadline": null,
+      "status": "待人工分级",
+      "mode": "不自动派工",
+      "finish": null,
+      "detour_m": null
+    }
+  ],
+  "pending": [],
+  "images": 21,
+  "final": {
+    "task": "FULL",
+    "phase": "DONE",
+    "index": 12,
+    "total": 12,
+    "xyz": [
+      -5.399932840518167,
+      -5.568824440852292,
+      1.575931057761908,
+      0.5049999999999981
+    ],
+    "head": [
+      -3.885780586188048e-16,
+      0.33000000000000007
+    ],
+    "frames": 4593,
+    "pct": [
+      100.0,
+      100.0,
+      100.0
+    ],
+    "meters": [
+      "236",
+      "418"
+    ],
+    "distance": 612.24,
+    "ground_by_tank": [
+      100.0,
+      100.0,
+      100.0,
+      100.0
+    ],
+    "seconds": 1358.3,
+    "fresh": true,
+    "pipe": 100.0,
+    "road": 99.57,
+    "oxygen": 100.0,
+    "stations": {
+      "D-P1": true,
+      "D-P2": true,
+      "D-P3": true,
+      "D-V1": true,
+      "D-V2": true,
+      "D-V3": true,
+      "C-V1": true,
+      "C-V2": true,
+      "C-V3": true,
+      "C-M1": true,
+      "C-M2": true,
+      "C-F1": true,
+      "C-F2": true
+    },
+    "oxygen_by_tank": [
+      100.0,
+      100.0
+    ],
+    "docked": true,
+    "image_stamp": 1852.744,
+    "dock_error": 0.031
+  },
+  "samples": 13545,
+  "max_sample_interval": 0.2,
+  "min_box_gap_m": 0.532,
+  "min_cart_gap_m": -0.279,
+  "min_cart_rect_gap_m": -0.258,
+  "closest_cart_t": 1585.4,
+  "crossing": [],
+  "bypass": [
+    1062.094,
+    1533.456
+  ],
+  "yields": [
+    {
+      "t": 636.5,
+      "duration": 1.7,
+      "min_cart_gap": 3.264,
+      "stopped_samples": 16
+    },
+    {
+      "t": 638.3,
+      "duration": 6.6,
+      "min_cart_gap": 1.145,
+      "stopped_samples": 65
+    },
+    {
+      "t": 806.3,
+      "duration": 5.4,
+      "min_cart_gap": 13.156,
+      "stopped_samples": 0
+    },
+    {
+      "t": 813.3,
+      "duration": 4.5,
+      "min_cart_gap": 10.106,
+      "stopped_samples": 44
+    },
+    {
+      "t": 1022.1,
+      "duration": 5.9,
+      "min_cart_gap": 1.21,
+      "stopped_samples": 54
+    },
+    {
+      "t": 1582.9,
+      "duration": 6.0,
+      "min_cart_gap": -0.279,
+      "stopped_samples": 59
+    },
+    {
+      "t": 1645.2,
+      "duration": 5.9,
+      "min_cart_gap": 0.019,
+      "stopped_samples": 58
+    }
+  ]
+}

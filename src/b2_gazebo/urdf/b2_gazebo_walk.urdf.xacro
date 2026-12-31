@@ -18,6 +18,10 @@
 
   <!-- sim.launch 会统一传 physics 参数；步态版固定用 dynamic，这里只是占位 -->
   <xacro:arg name="physics" default="dynamic"/>
+  <xacro:arg name="inspection" default="false"/>
+  <xacro:if value="$(arg inspection)">
+    <xacro:include filename="$(find b2_gazebo)/urdf/inspection_head.xacro"/>
+  </xacro:if>
 
   <xacro:property name="mesh_dir" value="file://$(find b2_description)/meshes"/>
   <xacro:property name="body_mass" value="42.0"/>
@@ -181,6 +185,9 @@
     <xacro:leg_interfaces prefix="FR"/>
     <xacro:leg_interfaces prefix="RL"/>
     <xacro:leg_interfaces prefix="RR"/>
+    <xacro:if value="$(arg inspection)">
+      <xacro:head_control/>
+    </xacro:if>
   </ros2_control>
 
   <!-- ================= Gazebo 设置 ================= -->

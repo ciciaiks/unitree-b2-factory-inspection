@@ -1,0 +1,74 @@
+Panels:
+  - Class: rviz_common/Displays
+    Name: Displays
+Visualization Manager:
+  Class: ""
+  Displays:
+    - Class: rviz_default_plugins/RobotModel
+      Name: Unitree B2
+      Enabled: true
+      Description Source: Topic
+      Description Topic:
+        Value: /robot_description
+        Durability Policy: Transient Local
+        Reliability Policy: Reliable
+        Depth: 5
+      Visual Enabled: true
+      Collision Enabled: false
+      Value: true
+    - Class: rviz_default_plugins/MarkerArray
+      Name: Coverage
+      Enabled: true
+      Topic:
+        Value: /coverage/markers
+        Reliability Policy: Reliable
+        Durability Policy: Volatile
+        Depth: 2
+      Value: true
+    - Class: rviz_default_plugins/PointCloud2
+      Name: Live RGB
+      Enabled: true
+      Topic:
+        Value: /coverage/live_rgb
+        Reliability Policy: Best Effort
+        Durability Policy: Volatile
+        Depth: 1
+      Style: Squares
+      Size (m): 0.135
+      Position Transformer: XYZ
+      Color Transformer: RGB8
+      Decay Time: 0
+      Value: true
+    - Class: rviz_default_plugins/Image
+      Name: Original camera
+      Enabled: false
+      Topic:
+        Value: /inspection/image_raw
+        Reliability Policy: Best Effort
+      Value: false
+  Enabled: true
+  Global Options:
+    Background Color: 11; 21; 34
+    Fixed Frame: odom
+    Frame Rate: 10
+  Tools:
+    - Class: rviz_default_plugins/MoveCamera
+    - Class: rviz_default_plugins/Interact
+  Views:
+    Current:
+      Class: rviz_default_plugins/TopDownOrtho
+      Angle: 0
+      Name: Current View
+      Near Clip Distance: 0.01
+      Scale: 14
+      Target Frame: inspection_view
+      X: 0
+      Y: 0
+    Saved: ~
+Window Geometry:
+  Height: 1020
+  Width: 1660
+  Hide Left Dock: true
+  Hide Right Dock: true
+  X: 2
+  Y: 2

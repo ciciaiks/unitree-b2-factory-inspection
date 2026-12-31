@@ -1,0 +1,18 @@
+# Keep ROS entry points portable between Windows and Ubuntu.
+*.py text eol=lf
+*.sh text eol=lf
+*.bat text eol=crlf
+*.pgm binary
+*.pcd binary
+*.npz binary
+*.png binary
+# Preserve source line endings for evidence and generated scene files.
+*.world -text whitespace=cr-at-eol
+*.csv -text whitespace=cr-at-eol
+*.tsv -text whitespace=cr-at-eol
+*.jsonl -text
+*.yaml whitespace=cr-at-eol
+*.json whitespace=cr-at-eol
+*.html whitespace=cr-at-eol
+*.bat whitespace=cr-at-eol
+.gitignore whitespace=cr-at-eol
