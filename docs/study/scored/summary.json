@@ -1,0 +1,1132 @@
+{
+  "case": "scored",
+  "epoch": 222.9,
+  "initial": [
+    "D",
+    "C",
+    "B",
+    "A",
+    "BASE"
+  ],
+  "metrics": {
+    "sequence": [
+      "D",
+      "B",
+      "C",
+      "A",
+      "BASE",
+      "D",
+      "B",
+      "A",
+      "C",
+      "B",
+      "BASE",
+      "D",
+      "BASE",
+      "B",
+      "BASE",
+      "A",
+      "BASE"
+    ],
+    "visits": 12,
+    "by_area": {
+      "D": 3,
+      "B": 4,
+      "C": 2,
+      "A": 3
+    },
+    "returns": 5,
+    "late": 0,
+    "lateness_s": 0,
+    "distance_m": 1315.9,
+    "duration_s": 4506.9,
+    "task_s": 3115.6,
+    "wait_s": 789.6,
+    "charge_s": 600.0,
+    "energy_pp": 121.595,
+    "min_battery": 19.658,
+    "final_battery": 100.0
+  },
+  "checks": {
+    "samples": 44744,
+    "largest_gap_s": 1.1,
+    "stale_changes": 65,
+    "cart_min_m": 1.1868,
+    "box_min_m": 0.5323,
+    "min_margin_pp": 4.312,
+    "gate_wait_s": 45.44,
+    "max_dock_error_m": 0.0414,
+    "boundary_overhead_s": 1.7
+  },
+  "stages": [
+    {
+      "seq": 1,
+      "origin": "BASE",
+      "target": "D",
+      "start": 0.0,
+      "finish": 110.8,
+      "seconds": 110.8,
+      "meters": 41.56008910672321,
+      "cumulative": 41.56,
+      "old": 88,
+      "bat": 83.66387260414197,
+      "due": 825.0,
+      "required": 15.877642,
+      "dock_error": null
+    },
+    {
+      "seq": 2,
+      "origin": "D",
+      "target": "B",
+      "start": 110.9,
+      "finish": 268.1,
+      "seconds": 157.2,
+      "meters": 73.5230201264848,
+      "cumulative": 115.083,
+      "old": 83.66387260414197,
+      "bat": 76.55964846464231,
+      "due": 405,
+      "required": 17.68307875,
+      "dock_error": null
+    },
+    {
+      "seq": 3,
+      "origin": "B",
+      "target": "C",
+      "start": 268.2,
+      "finish": 532.8,
+      "seconds": 264.6,
+      "meters": 109.28203746844532,
+      "cumulative": 224.365,
+      "old": 76.55964846464231,
+      "bat": 66.16347935476135,
+      "due": 775,
+      "required": 17.40295375,
+      "dock_error": null
+    },
+    {
+      "seq": 4,
+      "origin": "C",
+      "target": "A",
+      "start": 532.9,
+      "finish": 1022.1,
+      "seconds": 489.2,
+      "meters": 205.7492003420978,
+      "cumulative": 430.114,
+      "old": 66.16347935476135,
+      "bat": 48.06719367311675,
+      "due": 1062.0,
+      "required": 16.66632875,
+      "dock_error": null
+    },
+    {
+      "seq": 5,
+      "origin": "A",
+      "target": "BASE",
+      "start": 1022.2,
+      "finish": 1066.5,
+      "seconds": 44.3,
+      "meters": 15.914150608864418,
+      "cumulative": 446.028,
+      "old": 23.0,
+      "bat": 21.679125499464252,
+      "due": null,
+      "required": 15.0,
+      "dock_error": 0.040257012731277235
+    },
+    {
+      "seq": null,
+      "origin": "BASE",
+      "target": "charge",
+      "start": 1066.6,
+      "finish": 1366.6,
+      "seconds": 300.0,
+      "meters": 0.0,
+      "cumulative": 446.028,
+      "old": 21.679125499464252,
+      "bat": 100.0,
+      "due": null,
+      "required": null,
+      "dock_error": null
+    },
+    {
+      "seq": 6,
+      "origin": "BASE",
+      "target": "D",
+      "start": 1366.6,
+      "finish": 1457.8,
+      "seconds": 91.2,
+      "meters": 41.506214014674356,
+      "cumulative": 487.535,
+      "old": 100.0,
+      "bat": 95.66834423678203,
+      "due": 2285.8,
+      "required": 15.877642,
+      "dock_error": null
+    },
+    {
+      "seq": 7,
+      "origin": "D",
+      "target": "B",
+      "start": 1457.9,
+      "finish": 1613.6,
+      "seconds": 155.7,
+      "meters": 73.53080885647233,
+      "cumulative": 561.066,
+      "old": 95.66834423678203,
+      "bat": 88.56347363269342,
+      "due": 1843.1,
+      "required": 17.68307875,
+      "dock_error": null
+    },
+    {
+      "seq": 8,
+      "origin": "B",
+      "target": "A",
+      "start": 1613.7,
+      "finish": 2107.2,
+      "seconds": 493.5,
+      "meters": 208.55414838110426,
+      "cumulative": 769.62,
+      "old": 88.56347363269342,
+      "bat": 70.23437726381128,
+      "due": 2510,
+      "required": 16.66632875,
+      "dock_error": null
+    },
+    {
+      "seq": 9,
+      "origin": "A",
+      "target": "C",
+      "start": 2107.3,
+      "finish": 2392.5,
+      "seconds": 285.2,
+      "meters": 123.69270589413281,
+      "cumulative": 893.312,
+      "old": 70.23437726381128,
+      "bat": 58.642122674598255,
+      "due": 3082.8,
+      "required": 17.40295375,
+      "dock_error": null
+    },
+    {
+      "seq": 10,
+      "origin": "C",
+      "target": "B",
+      "start": 2392.6,
+      "finish": 2497.7,
+      "seconds": 105.1,
+      "meters": 45.20011416533373,
+      "cumulative": 938.512,
+      "old": 58.642122674598255,
+      "bat": 53.88869972987413,
+      "due": 3188.6,
+      "required": 17.68307875,
+      "dock_error": null
+    },
+    {
+      "seq": 11,
+      "origin": "B",
+      "target": "BASE",
+      "start": 2497.8,
+      "finish": 2564.1,
+      "seconds": 66.3,
+      "meters": 28.56559028449317,
+      "cumulative": 967.078,
+      "old": 53.88869972987413,
+      "bat": 51.5177557362612,
+      "due": null,
+      "required": 15.0,
+      "dock_error": 0.03219737592399356
+    },
+    {
+      "seq": null,
+      "origin": "BASE",
+      "target": "wait",
+      "start": 2564.2,
+      "finish": 2702.9,
+      "seconds": 138.7,
+      "meters": 0.0,
+      "cumulative": 967.078,
+      "old": 51.5177557362612,
+      "bat": 51.5177557362612,
+      "due": null,
+      "required": null,
+      "dock_error": null
+    },
+    {
+      "seq": 12,
+      "origin": "BASE",
+      "target": "D",
+      "start": 2702.9,
+      "finish": 2792.5,
+      "seconds": 89.6,
+      "meters": 41.50617827274948,
+      "cumulative": 1008.584,
+      "old": 51.5177557362612,
+      "bat": 47.18610293962299,
+      "due": 3632.8,
+      "required": 15.877642,
+      "dock_error": null
+    },
+    {
+      "seq": 13,
+      "origin": "D",
+      "target": "BASE",
+      "start": 2792.6,
+      "finish": 2835.3,
+      "seconds": 42.7,
+      "meters": 8.306999324899152,
+      "cumulative": 1016.891,
+      "old": 47.18610293962299,
+      "bat": 46.49662199565636,
+      "due": null,
+      "required": 15.0,
+      "dock_error": 0.0383724004138888
+    },
+    {
+      "seq": null,
+      "origin": "BASE",
+      "target": "wait",
+      "start": 2835.4,
+      "finish": 3322.7,
+      "seconds": 487.3,
+      "meters": 0.0,
+      "cumulative": 1016.891,
+      "old": 46.49662199565636,
+      "bat": 46.49662199565636,
+      "due": null,
+      "required": null,
+      "dock_error": null
+    },
+    {
+      "seq": 14,
+      "origin": "BASE",
+      "target": "B",
+      "start": 3322.7,
+      "finish": 3485.9,
+      "seconds": 163.2,
+      "meters": 68.22212566881888,
+      "cumulative": 1085.113,
+      "old": 46.49662199565636,
+      "bat": 39.832372096142976,
+      "due": 4072.7,
+      "required": 17.68307875,
+      "dock_error": null
+    },
+    {
+      "seq": 15,
+      "origin": "B",
+      "target": "BASE",
+      "start": 3486.0,
+      "finish": 3548.5,
+      "seconds": 62.5,
+      "meters": 28.58627494612415,
+      "cumulative": 1113.7,
+      "old": 39.832372096142976,
+      "bat": 37.45971127561467,
+      "due": null,
+      "required": 15.0,
+      "dock_error": 0.02930962334491706
+    },
+    {
+      "seq": null,
+      "origin": "BASE",
+      "target": "wait",
+      "start": 3548.6,
+      "finish": 3712.2,
+      "seconds": 163.6,
+      "meters": 0.0,
+      "cumulative": 1113.7,
+      "old": 37.45971127561467,
+      "bat": 37.45971127561467,
+      "due": null,
+      "required": null,
+      "dock_error": null
+    },
+    {
+      "seq": 16,
+      "origin": "BASE",
+      "target": "A",
+      "start": 3712.2,
+      "finish": 4163.7,
+      "seconds": 451.5,
+      "meters": 186.28925510592398,
+      "cumulative": 1299.989,
+      "old": 37.45971127561467,
+      "bat": 20.9786010485725,
+      "due": 4882.2,
+      "required": 16.66632875,
+      "dock_error": null
+    },
+    {
+      "seq": 17,
+      "origin": "A",
+      "target": "BASE",
+      "start": 4163.8,
+      "finish": 4206.8,
+      "seconds": 43.0,
+      "meters": 15.90799585338982,
+      "cumulative": 1315.897,
+      "old": 20.9786010485725,
+      "bat": 19.658237392741146,
+      "due": null,
+      "required": 15.0,
+      "dock_error": 0.041378505258374665
+    },
+    {
+      "seq": null,
+      "origin": "BASE",
+      "target": "charge",
+      "start": 4206.9,
+      "finish": 4506.9,
+      "seconds": 300.0,
+      "meters": 0.0,
+      "cumulative": 1315.897,
+      "old": 19.658237392741146,
+      "bat": 100.0,
+      "due": null,
+      "required": null,
+      "dock_error": null
+    }
+  ],
+  "changes": [
+    {
+      "t": 110.9,
+      "signal": 45,
+      "kind": "alarm",
+      "title": "B 关键设备报警",
+      "latency": 65.9,
+      "before": [
+        "C",
+        "B",
+        "A",
+        "BASE"
+      ],
+      "after": [
+        "B",
+        "C",
+        "A",
+        "BASE"
+      ],
+      "battery": 83.66387260414197
+    },
+    {
+      "t": 110.9,
+      "signal": 55,
+      "kind": "abnormal",
+      "title": "C 设备状态异常",
+      "latency": 55.9,
+      "before": [
+        "B",
+        "C",
+        "A",
+        "BASE"
+      ],
+      "after": [
+        "B",
+        "C",
+        "A",
+        "BASE"
+      ],
+      "battery": 83.66387260414197
+    },
+    {
+      "t": 268.2,
+      "signal": 210,
+      "kind": "photo",
+      "title": "D 补拍设备图像",
+      "latency": 58.2,
+      "before": [
+        "C",
+        "A",
+        "BASE"
+      ],
+      "after": [
+        "C",
+        "A",
+        "D",
+        "BASE"
+      ],
+      "battery": 76.55964846464231
+    },
+    {
+      "t": 532.9,
+      "signal": 300,
+      "kind": "routine",
+      "title": "A 一般环境复查",
+      "latency": 232.9,
+      "before": [
+        "A",
+        "D",
+        "BASE"
+      ],
+      "after": [
+        "A",
+        "D",
+        "BASE"
+      ],
+      "battery": 66.16347935476135
+    },
+    {
+      "t": 532.9,
+      "signal": 370,
+      "kind": "close",
+      "title": "D 暂停进入",
+      "latency": 162.9,
+      "before": [
+        "A",
+        "D",
+        "BASE"
+      ],
+      "after": [
+        "A",
+        "BASE"
+      ],
+      "battery": 66.16347935476135
+    },
+    {
+      "t": 1022.2,
+      "signal": 540,
+      "kind": "open",
+      "title": "D 恢复开放",
+      "latency": 482.2,
+      "before": [
+        "BASE"
+      ],
+      "after": [
+        "D",
+        "BASE"
+      ],
+      "battery": 48.06719367311675
+    },
+    {
+      "t": 1022.2,
+      "signal": 670,
+      "kind": "仪表反光复查",
+      "title": "B 仪表反光复查",
+      "latency": 352.2,
+      "before": [
+        "D",
+        "BASE"
+      ],
+      "after": [
+        "D",
+        "BASE"
+      ],
+      "battery": 48.06719367311675
+    },
+    {
+      "t": 1022.2,
+      "signal": 880,
+      "kind": "battery",
+      "title": "电量修正 48.1% → 23%",
+      "latency": 142.2,
+      "before": [
+        "D",
+        "BASE"
+      ],
+      "after": [
+        "BASE"
+      ],
+      "battery": 23.0
+    },
+    {
+      "t": 1366.6,
+      "signal": null,
+      "kind": "period",
+      "title": "周期复检 B / D",
+      "latency": null,
+      "before": [
+        "D",
+        "BASE"
+      ],
+      "after": [
+        "D",
+        "B",
+        "BASE"
+      ],
+      "battery": 100.0
+    },
+    {
+      "t": 1366.6,
+      "signal": 1230,
+      "kind": "block",
+      "title": "BASE → C 道路封闭",
+      "latency": 136.6,
+      "before": [
+        "D",
+        "B",
+        "BASE"
+      ],
+      "after": [
+        "D",
+        "B",
+        "BASE"
+      ],
+      "battery": 100.0
+    },
+    {
+      "t": 1613.7,
+      "signal": 1480,
+      "kind": "unblock",
+      "title": "BASE → C 道路恢复",
+      "latency": 133.7,
+      "before": [
+        "BASE"
+      ],
+      "after": [
+        "BASE"
+      ],
+      "battery": 88.56347363269342
+    },
+    {
+      "t": 1613.7,
+      "signal": 1560,
+      "kind": "missed",
+      "title": "A 关键目标漏检",
+      "latency": 53.7,
+      "before": [
+        "BASE"
+      ],
+      "after": [
+        "A",
+        "BASE"
+      ],
+      "battery": 88.56347363269342
+    },
+    {
+      "t": 2107.3,
+      "signal": null,
+      "kind": "period",
+      "title": "周期复检 C",
+      "latency": null,
+      "before": [
+        "BASE"
+      ],
+      "after": [
+        "C",
+        "BASE"
+      ],
+      "battery": 70.23437726381128
+    },
+    {
+      "t": 2107.3,
+      "signal": 1920,
+      "kind": "photo",
+      "title": "B 补拍设备图像",
+      "latency": 187.3,
+      "before": [
+        "C",
+        "BASE"
+      ],
+      "after": [
+        "C",
+        "B",
+        "BASE"
+      ],
+      "battery": 70.23437726381128
+    },
+    {
+      "t": 2392.6,
+      "signal": 2170,
+      "kind": "未分类现场反馈",
+      "title": "D 未分类现场反馈",
+      "latency": 222.6,
+      "before": [
+        "B",
+        "BASE"
+      ],
+      "after": [
+        "B",
+        "BASE"
+      ],
+      "battery": 58.642122674598255
+    },
+    {
+      "t": 2702.9,
+      "signal": null,
+      "kind": "period",
+      "title": "周期复检 D",
+      "latency": null,
+      "before": [],
+      "after": [
+        "D",
+        "BASE"
+      ],
+      "battery": 51.5177557362612
+    },
+    {
+      "t": 3322.7,
+      "signal": null,
+      "kind": "period",
+      "title": "周期复检 B",
+      "latency": null,
+      "before": [],
+      "after": [
+        "B",
+        "BASE"
+      ],
+      "battery": 46.49662199565636
+    },
+    {
+      "t": 3712.2,
+      "signal": null,
+      "kind": "period",
+      "title": "周期复检 A",
+      "latency": null,
+      "before": [],
+      "after": [
+        "A",
+        "BASE"
+      ],
+      "battery": 37.45971127561467
+    },
+    {
+      "t": 4163.8,
+      "signal": null,
+      "kind": "period",
+      "title": "周期复检 C / D",
+      "latency": null,
+      "before": [
+        "BASE"
+      ],
+      "after": [
+        "BASE",
+        "D",
+        "C",
+        "BASE"
+      ],
+      "battery": 20.9786010485725
+    }
+  ],
+  "observations": [
+    {
+      "seq": 1,
+      "area": "D",
+      "frames": 355,
+      "ground": null,
+      "lower": null,
+      "upper": null,
+      "M01": null,
+      "M02": null,
+      "stations": 6,
+      "expected": 6,
+      "oxygen": null,
+      "pipe": 100.0,
+      "archive": "patrol-51r4smgx",
+      "photos": 6
+    },
+    {
+      "seq": 2,
+      "area": "B",
+      "frames": 547,
+      "ground": null,
+      "lower": null,
+      "upper": null,
+      "M01": "236",
+      "M02": "418",
+      "stations": null,
+      "expected": null,
+      "oxygen": null,
+      "pipe": null,
+      "archive": "patrol-ixj11ogh",
+      "photos": 2
+    },
+    {
+      "seq": 3,
+      "area": "C",
+      "frames": 920,
+      "ground": null,
+      "lower": null,
+      "upper": null,
+      "M01": null,
+      "M02": null,
+      "stations": 7,
+      "expected": 7,
+      "oxygen": 100.0,
+      "pipe": null,
+      "archive": "patrol-b8iwo895",
+      "photos": 9
+    },
+    {
+      "seq": 4,
+      "area": "A",
+      "frames": 1675,
+      "ground": 100.0,
+      "lower": 100.0,
+      "upper": 100.0,
+      "M01": null,
+      "M02": null,
+      "stations": null,
+      "expected": null,
+      "oxygen": null,
+      "pipe": null,
+      "archive": "patrol-w2ii0787",
+      "photos": 4
+    },
+    {
+      "seq": 6,
+      "area": "D",
+      "frames": 277,
+      "ground": null,
+      "lower": null,
+      "upper": null,
+      "M01": null,
+      "M02": null,
+      "stations": 6,
+      "expected": 6,
+      "oxygen": null,
+      "pipe": 100.0,
+      "archive": "patrol-bje8ynvi",
+      "photos": 6
+    },
+    {
+      "seq": 7,
+      "area": "B",
+      "frames": 528,
+      "ground": null,
+      "lower": null,
+      "upper": null,
+      "M01": "236",
+      "M02": "418",
+      "stations": null,
+      "expected": null,
+      "oxygen": null,
+      "pipe": null,
+      "archive": "patrol-cm2tpzi1",
+      "photos": 2
+    },
+    {
+      "seq": 8,
+      "area": "A",
+      "frames": 1681,
+      "ground": 100.0,
+      "lower": 100.0,
+      "upper": 100.0,
+      "M01": null,
+      "M02": null,
+      "stations": null,
+      "expected": null,
+      "oxygen": null,
+      "pipe": null,
+      "archive": "patrol-rf3w8zj3",
+      "photos": 4
+    },
+    {
+      "seq": 9,
+      "area": "C",
+      "frames": 999,
+      "ground": null,
+      "lower": null,
+      "upper": null,
+      "M01": null,
+      "M02": null,
+      "stations": 7,
+      "expected": 7,
+      "oxygen": 100.0,
+      "pipe": null,
+      "archive": "patrol-jjwns1p5",
+      "photos": 9
+    },
+    {
+      "seq": 10,
+      "area": "B",
+      "frames": 344,
+      "ground": null,
+      "lower": null,
+      "upper": null,
+      "M01": "236",
+      "M02": "418",
+      "stations": null,
+      "expected": null,
+      "oxygen": null,
+      "pipe": null,
+      "archive": "patrol-lrgyte6n",
+      "photos": 2
+    },
+    {
+      "seq": 12,
+      "area": "D",
+      "frames": 305,
+      "ground": null,
+      "lower": null,
+      "upper": null,
+      "M01": null,
+      "M02": null,
+      "stations": 6,
+      "expected": 6,
+      "oxygen": null,
+      "pipe": 100.0,
+      "archive": "patrol-nn5i9r6j",
+      "photos": 6
+    },
+    {
+      "seq": 14,
+      "area": "B",
+      "frames": 546,
+      "ground": null,
+      "lower": null,
+      "upper": null,
+      "M01": "236",
+      "M02": "418",
+      "stations": null,
+      "expected": null,
+      "oxygen": null,
+      "pipe": null,
+      "archive": "patrol-gjxs6a8b",
+      "photos": 2
+    },
+    {
+      "seq": 16,
+      "area": "A",
+      "frames": 1557,
+      "ground": 100.0,
+      "lower": 100.0,
+      "upper": 100.0,
+      "M01": null,
+      "M02": null,
+      "stations": null,
+      "expected": null,
+      "oxygen": null,
+      "pipe": null,
+      "archive": "patrol-_73zwv9w",
+      "photos": 4
+    }
+  ],
+  "encounters": [
+    {
+      "kind": "cart",
+      "start_s": 282.768,
+      "release_s": 293.294,
+      "waiting_s": 10.526,
+      "min_gap_m": 1.209,
+      "stopped_samples": 101,
+      "dwell_samples": 101,
+      "crossed": true,
+      "max_offset_m": null,
+      "start_offset_x_m": 2.201
+    },
+    {
+      "kind": "cart",
+      "start_s": 545.796,
+      "release_s": 555.042,
+      "waiting_s": 9.246,
+      "min_gap_m": 1.2361,
+      "stopped_samples": 89,
+      "dwell_samples": 89,
+      "crossed": true,
+      "max_offset_m": null,
+      "start_offset_x_m": 2.204
+    },
+    {
+      "kind": "box",
+      "start_s": 589.324,
+      "release_s": 589.324,
+      "waiting_s": 0.0,
+      "min_gap_m": 0.5354,
+      "stopped_samples": 0,
+      "dwell_samples": 0,
+      "crossed": true,
+      "max_offset_m": 1.665,
+      "start_offset_x_m": 4.687
+    },
+    {
+      "kind": "cart",
+      "start_s": 1628.458,
+      "release_s": 1639.172,
+      "waiting_s": 10.714,
+      "min_gap_m": 1.2239,
+      "stopped_samples": 102,
+      "dwell_samples": 102,
+      "crossed": true,
+      "max_offset_m": null,
+      "start_offset_x_m": 2.214
+    },
+    {
+      "kind": "box",
+      "start_s": 1673.518,
+      "release_s": 1673.518,
+      "waiting_s": 0.0,
+      "min_gap_m": 0.5323,
+      "stopped_samples": 0,
+      "dwell_samples": 0,
+      "crossed": true,
+      "max_offset_m": 1.664,
+      "start_offset_x_m": 4.708
+    },
+    {
+      "kind": "box",
+      "start_s": 2114.372,
+      "release_s": 2114.372,
+      "waiting_s": 0.0,
+      "min_gap_m": 0.5331,
+      "stopped_samples": 0,
+      "dwell_samples": 0,
+      "crossed": true,
+      "max_offset_m": 1.666,
+      "start_offset_x_m": -4.674
+    },
+    {
+      "kind": "cart",
+      "start_s": 2506.406,
+      "release_s": 2511.452,
+      "waiting_s": 5.046,
+      "min_gap_m": 1.2581,
+      "stopped_samples": 47,
+      "dwell_samples": 47,
+      "crossed": true,
+      "max_offset_m": null,
+      "start_offset_x_m": 2.22
+    },
+    {
+      "kind": "cart",
+      "start_s": 3362.266,
+      "release_s": 3371.374,
+      "waiting_s": 9.108,
+      "min_gap_m": 1.1868,
+      "stopped_samples": 88,
+      "dwell_samples": 88,
+      "crossed": true,
+      "max_offset_m": null,
+      "start_offset_x_m": -2.178
+    },
+    {
+      "kind": "cart",
+      "start_s": 3495.136,
+      "release_s": 3495.936,
+      "waiting_s": 0.8,
+      "min_gap_m": 1.4099,
+      "stopped_samples": 5,
+      "dwell_samples": 5,
+      "crossed": true,
+      "max_offset_m": null,
+      "start_offset_x_m": 2.213
+    }
+  ],
+  "jobs": [
+    {
+      "id": 1,
+      "kind": "alarm",
+      "title": "关键设备报警",
+      "zone": "B",
+      "score": 95,
+      "at": 45,
+      "received": 110.9,
+      "deadline": 405,
+      "status": "完成",
+      "mode": "优先处置",
+      "finish": 268.1,
+      "detour_m": null,
+      "effective": 95
+    },
+    {
+      "id": 2,
+      "kind": "abnormal",
+      "title": "设备状态异常",
+      "zone": "C",
+      "score": 85,
+      "at": 55,
+      "received": 110.9,
+      "deadline": 775,
+      "status": "完成",
+      "mode": "优先处置",
+      "finish": 532.8000000000001,
+      "detour_m": null,
+      "effective": 85
+    },
+    {
+      "id": 3,
+      "kind": "photo",
+      "title": "补拍设备图像",
+      "zone": "D",
+      "score": 30,
+      "at": 210,
+      "received": 268.20000000000005,
+      "deadline": null,
+      "status": "完成",
+      "mode": "等待升级",
+      "finish": 1457.8,
+      "detour_m": null,
+      "effective": 50
+    },
+    {
+      "id": 4,
+      "kind": "routine",
+      "title": "一般环境复查",
+      "zone": "A",
+      "score": 15,
+      "at": 300,
+      "received": 532.9,
+      "deadline": null,
+      "status": "完成",
+      "mode": "同区合并",
+      "finish": 1022.1,
+      "detour_m": 0,
+      "effective": 15
+    },
+    {
+      "id": 5,
+      "kind": "仪表反光复查",
+      "title": "仪表反光复查",
+      "zone": "B",
+      "score": 32,
+      "at": 670,
+      "received": 1022.1999999999999,
+      "deadline": null,
+      "status": "完成",
+      "mode": "同区合并",
+      "finish": 1613.6,
+      "detour_m": 0,
+      "effective": 32
+    },
+    {
+      "id": 6,
+      "kind": "missed",
+      "title": "关键目标漏检",
+      "zone": "A",
+      "score": 70,
+      "at": 1560,
+      "received": 1613.6999999999998,
+      "deadline": 2510,
+      "status": "完成",
+      "mode": "正常排程",
+      "finish": 2107.2,
+      "detour_m": null,
+      "effective": 70
+    },
+    {
+      "id": 7,
+      "kind": "photo",
+      "title": "补拍设备图像",
+      "zone": "B",
+      "score": 30,
+      "at": 1920,
+      "received": 2107.2999999999997,
+      "deadline": null,
+      "status": "完成",
+      "mode": "顺路插入",
+      "finish": 2497.7,
+      "detour_m": 5.54,
+      "effective": 30
+    },
+    {
+      "id": 8,
+      "kind": "未分类现场反馈",
+      "title": "未分类现场反馈",
+      "zone": "D",
+      "score": null,
+      "at": 2170,
+      "received": 2392.6,
+      "deadline": null,
+      "status": "待人工分级",
+      "mode": "不自动派工",
+      "finish": null,
+      "detour_m": null
+    }
+  ],
+  "pending": [
+    "C",
+    "D"
+  ]
+}

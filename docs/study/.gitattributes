@@ -1,0 +1,6 @@
+# An empty dock_error or deadline needs its TSV delimiter.
+stages.tsv -text whitespace=cr-at-eol,-blank-at-eol
+# Preserve the bytes listed in SHA256SUMS on every platform.
+guard.txt -text
+link.json -text
+*.svg text eol=lf

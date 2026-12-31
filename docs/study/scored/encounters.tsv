@@ -1,0 +1,10 @@
+﻿kind	start_s	release_s	waiting_s	min_gap_m	stopped_samples	dwell_samples	crossed	max_offset_m	start_offset_x_m
+cart	282.768	293.294	10.526	1.209	101	101	True		2.201
+cart	545.796	555.042	9.246	1.2361	89	89	True		2.204
+box	589.324	589.324	0.0	0.5354	0	0	True	1.665	4.687
+cart	1628.458	1639.172	10.714	1.2239	102	102	True		2.214
+box	1673.518	1673.518	0.0	0.5323	0	0	True	1.664	4.708
+box	2114.372	2114.372	0.0	0.5331	0	0	True	1.666	-4.674
+cart	2506.406	2511.452	5.046	1.2581	47	47	True		2.22
+cart	3362.266	3371.374	9.108	1.1868	88	88	True		-2.178
+cart	3495.136	3495.936	0.8	1.4099	5	5	True		2.213

@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>B2 · 厂区巡检调度回放</title>
+<style>
+*{box-sizing:border-box}body{background:#f1f4f6;color:#142f40;margin:0;font:14px/1.55 "Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1280px;margin:auto;padding:24px}header,.bar,.row,.steps,.kpis,.split{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.bar,.row{justify-content:space-between}header b{letter-spacing:2px;font-size:13px;color:#14695f}
+h1,h2,h3,p{margin:0}h1{font-size:26px}h2{font-size:18px}h3{font-size:16px}small,.muted{color:#526b78;font-size:13px}section,.panel{background:white;border:1px solid #dfe6eb;border-radius:14px;padding:18px;margin-top:14px}
+.kpis span{min-width:95px;padding-left:14px;border-left:1px solid #d6dfe4}.kpis strong{font-size:20px;display:block}
+button,select{font:inherit;border:1px solid #ccd9df;background:white;border-radius:7px;padding:7px 11px;color:inherit;cursor:pointer}
+button:hover{background:#eef5f7}button:disabled{opacity:.4;cursor:default}select{min-width:300px;max-width:100%}
+#types{display:flex;overflow:auto;gap:7px;margin-top:14px;padding-bottom:5px}#types button{flex:none;text-align:left;font-size:13px}#types .active{background:#133b4d;color:white;border-color:#133b4d}
+#details{margin-top:12px;background:#e8f5f1;border-radius:9px;padding:11px 14px;color:#105549}#details b{margin-right:12px}
+.split{align-items:stretch;gap:14px}.panel{flex:1 1 410px;min-width:0}.steps{gap:5px;margin-top:10px;font-weight:600}
+.steps b{display:inline-block;padding:4px 9px;border-radius:5px;background:#edf1f5}.steps b.first{color:white;background:var(--ink)}
+.steps i{font-style:normal;color:#8aa0aa}.panel strong{color:var(--ink)}svg{display:block;width:100%;margin:8px 0}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;white-space:nowrap;margin-top:10px;text-align:right;font-size:13px}
+td,th{padding:8px 12px;border-bottom:1px solid #e9eef1}th{background:#f1f5f7;font-weight:500;color:#445e6c}td:first-child,th:first-child{text-align:left}
+.warn{color:#b04522;font-weight:bold}.ok{color:#087563;font-weight:bold}.activeRow{background:#e6f6f1}footer{margin-top:12px;font-size:13px;color:#526b78}
+@media(max-width:600px){main{padding:10px}section,.panel{padding:12px}select{min-width:0;width:100%}h1{font-size:21px}}
+</style>
+<main>
+<header><div><b>B2　 /　 离线仿真</b><h1>厂区巡检调度回放</h1></div><div id="kpis" class="kpis"></div></header>
+<section>
+<div class="bar"><h2>事件回放</h2><div class="row"><button id="prev">← 上一步</button><select id="pick" aria-label="选择事件"></select><button id="next">下一步 →</button></div></div>
+<div id="types"></div><div id="details"></div></section>
+<div class="split"><div id="left" class="panel" style="--ink:#546b86"></div><div id="right" class="panel" style="--ink:#007867"></div></div>
+<footer>两侧从同一决策位置出发。圆圈标示当前位置，方块为充电桩。示意图按厂区中心绘制，数字为访问序号，箭头仅表示访问顺序。后续事件可能再次改变计划。</footer>
+<section id="queue" hidden><div class="row"><h2>事件队列</h2><span class="muted" id="policy"></span></div><div class="scroll" id="queueRows"></div></section>
+<section><div class="row"><h2>决策时的厂区状态</h2><span id="roads" class="muted"></span></div><div id="state" class="scroll"></div></section>
+<section id="resolutions" hidden><h2>本次仿真 · 事件处理结果</h2><div class="scroll" id="jobRows"></div></section>
+<section><div class="row"><h2>实际执行与剩余电量</h2><span class="muted">橙线为保留电量，竖线为选中事件的处理时刻</span></div><div id="battery"></div>
+<div id="end"></div><div id="records" class="scroll"></div></section>
+<footer>固定任务使用整段成本，途中事件在下一次决策时生效。时钟以仿真开始为零点。电量为模型估计，封路仅影响指定方向。A–D 成本来自全厂日志片段，E–H 是扩展示例。修改配置后请重新运行 run.bat。</footer>
+</main>
+<script>
+const sim={"zones": {"A": {"name": "酸罐区", "entry": [-19.0, 0.0], "exit": [-19.0, 0.0], "meters": 110.3, "seconds": 269.6, "energy": 9.8, "weight": 5.0, "period": 2775.0, "lead": 1170.0, "due": 1062.0}, "B": {"name": "变电站", "entry": [18.0, 0.0], "exit": [18.0, 0.0], "meters": 42.26, "seconds": 99.6, "energy": 4.5, "weight": 5.0, "period": 1575.0, "lead": 750.0, "due": 625.0}, "C": {"name": "制氧站", "entry": [6.2, 0.0], "exit": [15.4, 0.0], "meters": 97.28, "seconds": 249.1, "energy": 9.4, "weight": 4.0, "period": 2550.0, "lead": 1170.0, "due": 1438.0}, "D": {"name": "泵房", "entry": [-5.4, -4.1], "exit": [-8.0, -12.05], "meters": 39.92, "seconds": 96.7, "energy": 4.2, "weight": 4.0, "period": 2175.0, "lead": 930.0, "due": 825.0}}, "frames": [{"title": "初始巡检计划", "kind": "start", "at": 0, "time": 0.0, "pos": "BASE", "old": 88, "bat": 88, "before": [], "after": ["D", "B", "A", "C", "BASE"], "closed": [], "blocked": [], "state": [{"id": "A", "due": 1062.0, "weight": 12.656591692232775, "state": "可执行", "urgent": false, "pending": true}, {"id": "B", "due": 625.0, "weight": 11.66158826908541, "state": "可执行", "urgent": false, "pending": true}, {"id": "C", "due": 1438.0, "weight": 7.418857134948096, "state": "可执行", "urgent": false, "pending": true}, {"id": "D", "due": 825.0, "weight": 9.309085095521205, "state": "可执行", "urgent": false, "pending": true}]}, {"title": "C 紧急巡检 · 限时 400 s", "kind": "urgent", "at": 55, "time": 99.28620689655173, "pos": "D", "old": 83.6755, "bat": 83.6755, "before": ["B", "A", "C", "BASE"], "after": ["C", "B", "A", "BASE"], "closed": [], "blocked": [], "state": [{"id": "A", "due": 1062.0, "weight": 13.442659222724346, "state": "可执行", "urgent": false, "pending": true}, {"id": "B", "due": 625.0, "weight": 12.981493674359161, "state": "可执行", "urgent": false, "pending": true}, {"id": "C", "due": 455, "weight": 75.01755230644027, "state": "可执行", "urgent": true, "pending": true}, {"id": "D", "due": 2274.286206896552, "weight": 4.023720053904082, "state": "等待周期", "urgent": false, "pending": false}]}, {"title": "C → B 道路封闭", "kind": "block", "at": 340, "time": 393.7310344827586, "pos": "C", "old": 72.09259999999999, "bat": 72.09259999999999, "before": ["B", "A", "BASE"], "after": ["A", "B", "BASE"], "closed": [], "blocked": [["C", "B"]], "state": [{"id": "A", "due": 1062.0, "weight": 15.999657531913119, "state": "可执行", "urgent": false, "pending": true}, {"id": "B", "due": 625.0, "weight": 17.59685245714933, "state": "直达受阻", "urgent": false, "pending": true}, {"id": "C", "due": 2943.731034482759, "weight": 4.114511298731257, "state": "等待周期", "urgent": false, "pending": false}, {"id": "D", "due": 2274.286206896552, "weight": 4.388094874095774, "state": "等待周期", "urgent": false, "pending": false}]}, {"title": "B 暂停进入", "kind": "close", "at": 530, "time": 722.6413793103449, "pos": "A", "old": 59.4374, "bat": 59.4374, "before": ["B", "BASE"], "after": ["BASE"], "closed": ["B"], "blocked": [["C", "B"]], "state": [{"id": "A", "due": 3497.6413793103447, "weight": 5.141581027514, "state": "等待周期", "urgent": false, "pending": false}, {"id": "B", "due": 625.0, "weight": 23.99222679691509, "state": "禁止进入", "urgent": false, "pending": true}, {"id": "C", "due": 2943.731034482759, "weight": 4.616555402496341, "state": "等待周期", "urgent": false, "pending": false}, {"id": "D", "due": 2274.286206896552, "weight": 5.315207486503006, "state": "等待周期", "urgent": false, "pending": false}]}, {"title": "C → B 道路恢复", "kind": "unblock", "at": 725, "time": 755.744827586207, "pos": "BASE", "old": 57.843799999999995, "bat": 57.843799999999995, "before": [], "after": [], "closed": ["B"], "blocked": [], "state": [{"id": "A", "due": 3497.6413793103447, "weight": 5.178484300166735, "state": "等待周期", "urgent": false, "pending": false}, {"id": "B", "due": 625.0, "weight": 24.70835946480587, "state": "禁止进入", "urgent": false, "pending": true}, {"id": "C", "due": 2943.731034482759, "weight": 4.689199664353004, "state": "等待周期", "urgent": false, "pending": false}, {"id": "D", "due": 2274.286206896552, "weight": 5.43891661144769, "state": "等待周期", "urgent": false, "pending": false}]}, {"title": "B 恢复开放", "kind": "open", "at": 790, "time": 790.0, "pos": "BASE", "old": 57.843799999999995, "bat": 57.843799999999995, "before": [], "after": ["B", "BASE"], "closed": [], "blocked": [], "state": [{"id": "A", "due": 3497.6413793103447, "weight": 5.221166032738398, "state": "等待周期", "urgent": false, "pending": false}, {"id": "B", "due": 625.0, "weight": 25.463359999999998, "state": "可执行", "urgent": false, "pending": true}, {"id": "C", "due": 2943.731034482759, "weight": 4.768629484018996, "state": "等待周期", "urgent": false, "pending": false}, {"id": "D", "due": 2274.286206896552, "weight": 5.572782830774944, "state": "等待周期", "urgent": false, "pending": false}]}, {"title": "周期复检 · D", "kind": "period", "at": 1344.286206896552, "time": 1344.286206896552, "pos": "BASE", "old": 48.529799999999994, "bat": 48.529799999999994, "before": [], "after": ["D", "BASE"], "closed": [], "blocked": [], "state": [{"id": "A", "due": 3497.6413793103447, "weight": 6.547245858678682, "state": "等待周期", "urgent": false, "pending": false}, {"id": "B", "due": 2514.6, "weight": 6.537744994504079, "state": "等待周期", "urgent": false, "pending": false}, {"id": "C", "due": 2943.731034482759, "weight": 6.655912401751635, "state": "等待周期", "urgent": false, "pending": false}, {"id": "D", "due": 2274.286206896552, "weight": 8.566395915973049, "state": "可执行", "urgent": false, "pending": true}]}, {"title": "周期复检 · B", "kind": "period", "at": 1764.6, "time": 1764.6, "pos": "BASE", "old": 43.001799999999996, "bat": 43.001799999999996, "before": [], "after": ["B", "BASE"], "closed": [], "blocked": [], "state": [{"id": "A", "due": 3497.6413793103447, "weight": 8.350739742888436, "state": "等待周期", "urgent": false, "pending": false}, {"id": "B", "due": 2514.6, "weight": 10.169373605442175, "state": "可执行", "urgent": false, "pending": true}, {"id": "C", "due": 2943.731034482759, "weight": 8.842997830198847, "state": "等待周期", "urgent": false, "pending": false}, {"id": "D", "due": 3618.572413793104, "weight": 4.44263834807005, "state": "等待周期", "urgent": false, "pending": false}]}, {"title": "周期复检 · C", "kind": "period", "at": 1773.7310344827588, "time": 1914.1999999999998, "pos": "B", "old": 36.09479999999999, "bat": 36.09479999999999, "before": ["BASE"], "after": ["C", "BASE"], "closed": [], "blocked": [], "state": [{"id": "A", "due": 3497.6413793103447, "weight": 9.158723184447421, "state": "等待周期", "urgent": false, "pending": false}, {"id": "B", "due": 3489.2, "weight": 5.059985850340136, "state": "等待周期", "urgent": false, "pending": false}, {"id": "C", "due": 2943.731034482759, "weight": 9.778776145276602, "state": "可执行", "urgent": false, "pending": true}, {"id": "D", "due": 3618.572413793104, "weight": 4.816451754441774, "state": "等待周期", "urgent": false, "pending": false}]}, {"title": "电量修正 36.1% → 22%", "kind": "battery", "at": 1880, "time": 1914.1999999999998, "pos": "B", "old": 36.09479999999999, "bat": 22.0, "before": ["C", "BASE"], "after": ["BASE", "C", "BASE"], "closed": [], "blocked": [], "state": [{"id": "A", "due": 3497.6413793103447, "weight": 9.158723184447421, "state": "等待周期", "urgent": false, "pending": false}, {"id": "B", "due": 3489.2, "weight": 5.059985850340136, "state": "等待周期", "urgent": false, "pending": false}, {"id": "C", "due": 2943.731034482759, "weight": 9.778776145276602, "state": "电量受限", "urgent": false, "pending": true}, {"id": "D", "due": 3618.572413793104, "weight": 4.816451754441774, "state": "等待周期", "urgent": false, "pending": false}]}, {"title": "周期复检 · A", "kind": "period", "at": 2327.6413793103447, "time": 2542.9551724137928, "pos": "C", "old": 89.1724, "bat": 89.1724, "before": ["BASE"], "after": ["A", "BASE"], "closed": [], "blocked": [], "state": [{"id": "A", "due": 3497.6413793103447, "weight": 13.507893182574222, "state": "可执行", "urgent": false, "pending": true}, {"id": "B", "due": 3489.2, "weight": 8.207868524153747, "state": "等待周期", "urgent": false, "pending": false}, {"id": "C", "due": 5092.955172413793, "weight": 4.114511298731257, "state": "等待周期", "urgent": false, "pending": false}, {"id": "D", "due": 3618.572413793104, "weight": 7.628985088785548, "state": "等待周期", "urgent": false, "pending": false}]}, {"title": "周期复检 · B / D", "kind": "period", "at": 2688.572413793104, "time": 2871.865517241379, "pos": "A", "old": 76.5172, "bat": 76.5172, "before": ["BASE"], "after": ["D", "B", "BASE"], "closed": [], "blocked": [], "state": [{"id": "A", "due": 5646.865517241379, "weight": 5.141581027514, "state": "等待周期", "urgent": false, "pending": false}, {"id": "B", "due": 3489.2, "weight": 11.759246403311753, "state": "可执行", "urgent": false, "pending": true}, {"id": "C", "due": 5092.955172413793, "weight": 4.616555402496342, "state": "等待周期", "urgent": false, "pending": false}, {"id": "D", "due": 3618.572413793104, "weight": 9.899272841702235, "state": "可执行", "urgent": false, "pending": true}]}, {"title": "周期复检 · C", "kind": "period", "at": 3922.9551724137928, "time": 3922.9551724137928, "pos": "BASE", "old": 60.78295, "bat": 60.78295, "before": [], "after": ["C", "BASE"], "closed": [], "blocked": [], "state": [{"id": "A", "due": 5646.865517241379, "weight": 8.397557663071689, "state": "等待周期", "urgent": false, "pending": false}, {"id": "B", "due": 4739.286206896551, "weight": 9.45427432907051, "state": "等待周期", "urgent": false, "pending": false}, {"id": "C", "due": 5092.955172413793, "weight": 8.897747284890427, "state": "可执行", "urgent": false, "pending": true}, {"id": "D", "due": 5174.08275862069, "weight": 6.642106829762615, "state": "等待周期", "urgent": false, "pending": false}]}, {"title": "周期复检 · B", "kind": "period", "at": 3989.2862068965514, "time": 4201.710344827586, "pos": "C", "old": 49.95535, "bat": 49.95535, "before": ["BASE"], "after": ["B", "BASE"], "closed": [], "blocked": [], "state": [{"id": "A", "due": 5646.865517241379, "weight": 9.983148296064805, "state": "等待周期", "urgent": false, "pending": false}, {"id": "B", "due": 4739.286206896551, "weight": 12.817529192670063, "state": "可执行", "urgent": false, "pending": true}, {"id": "C", "due": 6751.710344827586, "weight": 4.114511298731257, "state": "等待周期", "urgent": false, "pending": false}, {"id": "D", "due": 5174.08275862069, "weight": 8.282526329045076, "state": "等待周期", "urgent": false, "pending": false}]}], "records": [{"action": "巡检", "origin": "BASE", "target": "D", "start": 0.0, "finish": 99.28620689655173, "meters": 41.42, "old": 88, "bat": 83.6755, "due": 825.0, "weight": 9.309085095521205, "required": 16.504375, "transfer_m": 1.5, "inside_m": 39.92, "service_s": 96.7}, {"action": "紧急", "origin": "D", "target": "C", "start": 99.28620689655173, "finish": 393.7310344827586, "meters": 123.58, "old": 83.6755, "bat": 72.09259999999999, "due": 455, "weight": 75.01755230644027, "required": 17.739, "transfer_m": 26.3, "inside_m": 97.28, "service_s": 249.1}, {"action": "巡检", "origin": "C", "target": "A", "start": 393.7310344827586, "finish": 722.6413793103449, "meters": 144.7, "old": 72.09259999999999, "bat": 59.4374, "due": 1062.0, "weight": 15.999657531913119, "required": 16.992, "transfer_m": 34.4, "inside_m": 110.3, "service_s": 269.6}, {"action": "返航", "origin": "A", "target": "BASE", "start": 722.6413793103449, "finish": 755.744827586207, "meters": 19.2, "old": 59.4374, "bat": 57.843799999999995}, {"action": "待命", "origin": "BASE", "target": "BASE", "start": 755.744827586207, "finish": 790.0, "meters": 0, "old": 57.843799999999995, "bat": 57.843799999999995}, {"action": "巡检", "origin": "BASE", "target": "B", "start": 790.0, "finish": 939.6, "meters": 71.25999999999999, "old": 57.843799999999995, "bat": 50.93679999999999, "due": 625.0, "weight": 25.463359999999998, "required": 18.00875, "transfer_m": 29.0, "inside_m": 42.26, "service_s": 99.6}, {"action": "返航", "origin": "B", "target": "BASE", "start": 939.6, "finish": 989.6, "meters": 29.0, "old": 50.93679999999999, "bat": 48.529799999999994}, {"action": "待命", "origin": "BASE", "target": "BASE", "start": 989.6, "finish": 1344.286206896552, "meters": 0, "old": 48.529799999999994, "bat": 48.529799999999994}, {"action": "巡检", "origin": "BASE", "target": "D", "start": 1344.286206896552, "finish": 1443.5724137931036, "meters": 41.42, "old": 48.529799999999994, "bat": 44.205299999999994, "due": 2274.286206896552, "weight": 8.566395915973049, "required": 16.504375, "transfer_m": 1.5, "inside_m": 39.92, "service_s": 96.7}, {"action": "返航", "origin": "D", "target": "BASE", "start": 1443.5724137931036, "finish": 1468.5724137931036, "meters": 14.5, "old": 44.205299999999994, "bat": 43.001799999999996}, {"action": "待命", "origin": "BASE", "target": "BASE", "start": 1468.5724137931036, "finish": 1764.6, "meters": 0, "old": 43.001799999999996, "bat": 43.001799999999996}, {"action": "巡检", "origin": "BASE", "target": "B", "start": 1764.6, "finish": 1914.1999999999998, "meters": 71.25999999999999, "old": 43.001799999999996, "bat": 36.09479999999999, "due": 2514.6, "weight": 10.169373605442175, "required": 18.00875, "transfer_m": 29.0, "inside_m": 42.26, "service_s": 99.6}, {"action": "返航", "origin": "B", "target": "BASE", "start": 1914.1999999999998, "finish": 1964.1999999999998, "meters": 29.0, "old": 22.0, "bat": 19.593}, {"action": "充电", "origin": "BASE", "target": "BASE", "start": 1964.1999999999998, "finish": 2264.2, "meters": 0, "old": 19.593, "bat": 100.0}, {"action": "巡检", "origin": "BASE", "target": "C", "start": 2264.2, "finish": 2542.9551724137928, "meters": 114.48, "old": 100.0, "bat": 89.1724, "due": 2943.731034482759, "weight": 12.290791417917099, "required": 17.739, "transfer_m": 17.200000000000003, "inside_m": 97.28, "service_s": 249.1}, {"action": "巡检", "origin": "C", "target": "A", "start": 2542.9551724137928, "finish": 2871.865517241379, "meters": 144.7, "old": 89.1724, "bat": 76.5172, "due": 3497.6413793103447, "weight": 13.507893182574222, "required": 16.992, "transfer_m": 34.4, "inside_m": 110.3, "service_s": 269.6}, {"action": "巡检", "origin": "A", "target": "D", "start": 2871.865517241379, "finish": 2999.0827586206897, "meters": 57.620000000000005, "old": 76.5172, "bat": 70.8481, "due": 3618.572413793104, "weight": 9.899272841702235, "required": 16.504375, "transfer_m": 17.7, "inside_m": 39.92, "service_s": 96.7}, {"action": "巡检", "origin": "D", "target": "B", "start": 2999.0827586206897, "finish": 3164.286206896552, "meters": 80.31, "old": 70.8481, "bat": 63.189949999999996, "due": 3489.2, "weight": 13.483745460134116, "required": 18.00875, "transfer_m": 38.05, "inside_m": 42.26, "service_s": 99.6}, {"action": "返航", "origin": "B", "target": "BASE", "start": 3164.286206896552, "finish": 3214.286206896552, "meters": 29.0, "old": 63.189949999999996, "bat": 60.78295}, {"action": "待命", "origin": "BASE", "target": "BASE", "start": 3214.286206896552, "finish": 3922.9551724137928, "meters": 0, "old": 60.78295, "bat": 60.78295}, {"action": "巡检", "origin": "BASE", "target": "C", "start": 3922.9551724137928, "finish": 4201.710344827586, "meters": 114.48, "old": 60.78295, "bat": 49.95535, "due": 5092.955172413793, "weight": 8.897747284890427, "required": 17.739, "transfer_m": 17.200000000000003, "inside_m": 97.28, "service_s": 249.1}, {"action": "巡检", "origin": "C", "target": "B", "start": 4201.710344827586, "finish": 4305.793103448275, "meters": 44.86, "old": 49.95535, "bat": 45.23955, "due": 4739.286206896551, "weight": 12.817529192670063, "required": 18.00875, "transfer_m": 2.5999999999999996, "inside_m": 42.26, "service_s": 99.6}, {"action": "返航", "origin": "B", "target": "BASE", "start": 4305.793103448275, "finish": 4355.793103448275, "meters": 29.0, "old": 45.23955, "bat": 42.83255}], "config": {"base": [-5.4, -5.6], "map_centers": {"A": [-19, 12], "B": [18, 10], "C": [16, -13], "D": [-15, -14]}, "duration_s": 4300, "speed_mps": 0.58, "battery_pct": 88, "reserve_pct": 15, "low_pct": 25, "return_factor": 1.25, "transfer_pct_per_m": 0.083, "charge_s": 300, "seed": 42, "population": 60, "generations": 65, "crossover": 0.8, "mutation": 0.1, "events": [{"at": 55, "kind": "urgent", "zone": "C", "within_s": 400}, {"at": 340, "kind": "block", "from": "C", "to": "B"}, {"at": 530, "kind": "close", "zone": "B"}, {"at": 725, "kind": "unblock", "from": "C", "to": "B"}, {"at": 790, "kind": "open", "zone": "B"}, {"at": 1880, "kind": "battery", "pct": 22}]}, "reason": "", "pending": ["D"], "end": 4355.793103448275, "remaining": 42.83255, "location": "BASE", "stress": false, "plant": true};
+if(sim.stress) document.querySelector('h1').textContent+=' · 密集周期测试';
+if(sim.plant) document.querySelector('h1').textContent+=' · 原厂四区';
+const {zones,frames,records,config}=sim;
+const el=id=>document.getElementById(id), ids=Object.keys(zones);
+const fmt=n=>n.toFixed(1), esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+const clock=t=>[Math.floor(t/60),Math.floor(t%60)].map(x=>String(x).padStart(2,'0')).join(':');
+const label=i=>i==='BASE'?'桩':i||'待定';
+const done=records.filter(r=>r.due!=null);
+const types={urgent:'紧急',block:'封路',unblock:'通路',close:'禁入',open:'开放',battery:'电量',period:'周期',start:'初始'};
+el('kpis').innerHTML=[['巡检完成',done.length+' 次'],['按时完成',done.filter(r=>r.finish<=r.due).length+' 次'],['回桩',records.filter(r=>r.action==='返航').length+' 次'],['结束电量',fmt(sim.remaining)+'%']].map(([k,v])=>'<span>'+k+'<strong>'+v+'</strong></span>').join('');
+const table=(headers,rows)=>'<table><thead><tr>'+headers.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+function badge(n){
+ if(n==null)return '待分级';
+ const cls=n>=sim.policy.urgent_min?'warn':n>=sim.policy.regular_min?'ok':'muted';
+ return '<span class="'+cls+'">'+n+' 分</span>';
+}
+function jobTable(rows,outcome){
+ return rows.length?table(['任务','厂区','触发','基础分','当前分','处理方式','增加转场','时限',outcome?'结果':'状态'],
+   rows.map(j=>[esc(j.title),esc(j.zone),clock(j.at),badge(j.score),badge(j.effective??j.score),esc(j.mode||'—'),
+      j.detour_m==null?'—':fmt(j.detour_m)+' m',j.deadline==null?'—':clock(j.deadline),
+      esc(j.status)+(j.finish==null?'':' '+clock(j.finish))])):'<p class="muted">当前没有待处理事件</p>';
+}
+if(sim.policy){
+ const p=sim.policy;
+ document.querySelector('h1').textContent='厂区调度 · 事件分级回放';
+ el('queue').hidden=el('resolutions').hidden=false;
+ el('policy').textContent='优先 ≥ '+p.urgent_min+' 分　常规 ≥ '+p.regular_min+' 分　顺路 ≤ '+p.max_detour_m+' m / '+p.max_extra_s+' s';
+ el('jobRows').innerHTML=jobTable(sim.jobs,true);
+ document.querySelector('header b').textContent='B2　 /　 '+sim.source;
+ document.querySelector('main > footer:last-child').textContent='区域任务结束后决策。封路、禁入和返程约束始终生效。事件分数只用于本次任务。顺路成本按新增转场里程计算，另计完整区内巡检。未分级事件等候人工复核。';
+}
+function measuredMap(f,route,k,ink){
+ const g=sim.grid, [x0,y0]=g.origin;
+ const xy=([x,y])=>[(x-x0)/g.res,g.height-(y-y0)/g.res];
+ const line=(pts,color,width,dash='')=>'<polyline points="'+pts.map(p=>xy(p).join(',')).join(' ')+'" stroke="'+color+'" stroke-width="'+width+'" fill="none" stroke-linejoin="round" stroke-dasharray="'+dash+'"/>';
+ let s='<svg viewBox="0 0 '+g.width+' '+g.height+'"><rect width="100%" height="100%" fill="white"/><image width="100%" height="100%" opacity=".59" href="data:image/png;base64,'+g.png+'"/>';
+ for(let [id,pts] of Object.entries(g.segments))s+=line(pts,route.includes(id)?ink:'#94a4b3',2,'4 2');
+ let a=f.pos;
+ for(let [j,b] of route.entries()){
+   const pts=g.paths[a+'-'+b];
+   if(pts && pts.length>2){
+     s+=line(pts,ink,j?2.4:4);
+     const mid=Math.floor(pts.length/2);
+     const [x,y]=xy(pts[mid]),[u,v]=xy(pts[Math.min(mid+3,pts.length-1)]);
+     s+='<path d="M-7 -5L5 0L-7 5Z" fill="'+ink+'" transform="translate('+x+' '+y+')rotate('+Math.atan2(v-y,u-x)*180/Math.PI+')"/>';
+   }
+   a=b;
+ }
+ for(let [id,p] of Object.entries(g.labels)){
+   const [x,y]=xy(p),idx=route.indexOf(id);
+   const txt=id==='BASE'?'桩':(idx<0?'':(idx+1)+' · ')+id;
+   s+='<g transform="translate('+x+' '+y+')"><rect x="-24" y="-13" width="48" height="26" rx="6" fill="'+(idx<0?'#516370':ink)+'" stroke="'+(id===f.pos?'#e18b43':'white')+'" stroke-width="'+(id===f.pos?4:1)+'"/><text text-anchor="middle" fill="white" y="5" font-size="14" font-weight="bold">'+txt+'</text></g>';
+ }
+ return s+'</svg>';
+}
+if(sim.grid){
+ const note=document.querySelector('main > footer');
+ note.textContent='地图来自 FAST-LIO 点云投影。实线为栅格转场路径，虚线为厂区内部参考路线，橙框为当前位置。重叠路段按上方顺序读取。此图为离线调度推演。';
+ if(!sim.grid.grid_candidate)note.innerHTML+='<br><b class="warn">候选路线未通过原始栅格净距验收，仅用于调度仿真。A 区需复核。</b>';
+}
+function map(f,route,k,ink) {
+ if(sim.grid)return measuredMap(f,route,k,ink);
+ const nodes={BASE:{entry:config.base},...zones};
+ const center=id=>id==='BASE'?config.base:(config.map_centers?.[id]||nodes[id].entry);
+ const points=Object.keys(nodes).map(center);
+ const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);
+ const mid=a=>(Math.max(...a)+Math.min(...a))/2;
+ const scale=Math.min(465/Math.max(1,Math.max(...xs)-Math.min(...xs)),218/Math.max(1,Math.max(...ys)-Math.min(...ys)));
+ const xy=p=>[285+(p[0]-mid(xs))*scale,141-(p[1]-mid(ys))*scale];
+ let s='<svg viewBox="0 0 570 300"><defs><marker id="arr'+k+'" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="'+ink+'"/></marker></defs><rect width="570" height="300" fill="#f8fafb" rx="10"/>';
+ for(let x=25;x<570;x+=40)s+='<path d="M'+x+' 0v300" stroke="#eef2f5"/>';
+ for(let y=20;y<300;y+=40)s+='<path d="M0 '+y+'h570" stroke="#eef2f5"/>';
+ const seq=[f.pos,...route];
+ for(let i=1;i<seq.length;i++){
+   let [a,b]=xy(center(seq[i-1])),[x,y]=xy(center(seq[i]));
+   let len=Math.hypot(x-a,y-b);
+   if(len<1)continue;
+   let dx=(x-a)/len,dy=(y-b)/len,pad=Math.min(16,len*.27);
+   s+='<path d="M'+(a+dx*pad)+' '+(b+dy*pad)+' Q'+((a+x)/2-10*dy)+' '+((b+y)/2+10*dx)+' '+(x-dx*pad)+' '+(y-dy*pad)+'" fill="none" stroke="'+ink+'" stroke-width="'+(i===1?3.6:1.8)+'" marker-end="url(#arr'+k+')" opacity="'+(i===1?1:.75)+'"/>';
+ }
+ for(const [id,z] of Object.entries(nodes)){
+   const [x,y]=xy(center(id)),idx=route.indexOf(id);
+   const color=id==='BASE'?'#243d51':idx<0?'#92a4af':ink;
+   if(id===f.pos)s+='<circle cx="'+x+'" cy="'+y+'" r="17" fill="none" stroke="#da752b" stroke-width="2.5"/>';
+   s+='<g transform="translate('+x+' '+y+')" text-anchor="middle" font-size="13" font-weight="bold"><rect x="-12" y="-12" width="24" height="24" rx="'+(id==='BASE'?4:12)+'" fill="'+color+'"/><text y="5" fill="white">'+label(id)+'</text>';
+   if(id!=='BASE')s+='<text y="'+(y>245?-18:29)+'" fill="#223f50" stroke="#f8fafb" stroke-width="4" paint-order="stroke">'+(idx>=0?(idx+1)+' · ':'')+esc(z.name)+'</text>';
+   s+='</g>';
+ }
+ return s+'</svg>';
+}
+function panel(k,title,f,route,bat,ink){
+ const steps=route.map((i,j)=>'<i>→</i><b class="'+(j===0?'first':'')+'">'+(i==='BASE'&&(j<route.length-1||(!j&&f.pos==='BASE'))?'回桩充电':label(i))+'</b>').join('');
+ el(k).innerHTML='<div class="row"><h3>'+title+'</h3><strong>'+fmt(bat)+'%</strong></div><div class="steps"><span>'+label(f.pos)+'</span>'+ (steps||'　暂无计划')+'</div>'+map(f,route,k,ink);
+}
+function battery(t){
+ const x=t=>45+1030*t/Math.max(1,sim.end),y=b=>150-1.32*b;
+ let s='<svg viewBox="0 0 1100 184">';
+ for(const v of [100,50,config.reserve_pct,0])s+='<text x="2" y="'+(y(v)+4)+'" font-size="12">'+v+'%</text><path stroke="'+(v===config.reserve_pct?'#db782e':'#dae4e8')+'" stroke-dasharray="5 4" d="M45 '+y(v)+'h1030"/>';
+ for(let i=0;i<=8;i++)s+='<text x="'+x(i*sim.end/8)+'" y="177" text-anchor="middle" font-size="12">'+clock(i*sim.end/8)+'</text>';
+ let last=config.battery_pct;
+ for(const r of records){
+   let X=x(r.start),X2=x(r.finish);
+   s+='<path d="M'+X+' '+y(last)+'V'+y(r.old)+'" stroke="#c04b2a" stroke-width="3"/><path d="M'+X+' '+y(r.old)+' L'+X2+' '+y(r.bat)+'" stroke="'+(r.action==='充电'?'#3573b2':'#007867')+'" stroke-width="3"/>';
+   if(X2-X>20)s+='<text font-size="12" text-anchor="middle" x="'+((X+X2)/2)+'" y="'+(y((r.old+r.bat)/2)-7)+'">'+(r.target==='BASE'?r.action:label(r.target))+'</text>';
+   last=r.bat;
+ }
+ el('battery').innerHTML=s+'<path d="M'+x(t)+' 6v146" stroke="#243d51" stroke-width="1.8"/></svg>';
+}
+el('end').textContent=(sim.reason||'仿真结束')+'　'+clock(sim.end)+'　位置 '+label(sim.location)+'　已发布待办 '+(sim.pending.join('、')||'无');
+el('records').innerHTML=table(['执行动作','出发','完成','里程 m','转场 m','区内 s','剩余电量','含返程最低需求','截止','超期'],records.map(r=>[
+ r.action+'　'+label(r.origin)+' → '+label(r.target),clock(r.start),clock(r.finish),fmt(r.meters),r.transfer_m==null?'—':fmt(r.transfer_m),r.service_s??'—',fmt(r.bat)+'%',r.required==null?'—':fmt(r.required)+'%',r.due==null?'—':clock(r.due),r.due==null?'—':r.finish>r.due?'<span class="warn">'+fmt(r.finish-r.due)+' s</span>':'<span class="ok">按时</span>']));
+const pick=el('pick');
+frames.forEach((f,i)=>{
+  const o=document.createElement('option');o.textContent=clock(f.time)+'　'+f.title;pick.append(o);
+  const b=document.createElement('button');b.textContent=clock(f.time)+' '+(Object.hasOwn(types,f.kind)?types[f.kind]:f.title)+(f.score!=null?' '+f.score+'分':'');b.onclick=()=>show(i);el('types').append(b);
+});
+function show(i){
+ let f=frames[i];pick.selectedIndex=i;
+ el('prev').disabled=i===0;el('next').disabled=i===frames.length-1;
+ [...el('types').children].forEach((b,j)=>b.className=j===i?'active':'');
+ const current=el('types').children[i];el('types').scrollLeft=current.offsetLeft-el('types').offsetLeft-el('types').clientWidth/2;
+ let diff=f.before[0]===f.after[0]?'首步保持不变':'首步由 '+label(f.before[0])+' 改为 '+label(f.after[0]);
+ el('details').innerHTML='<b>'+esc(f.title)+'</b>'+clock(f.at)+' 触发　'+clock(f.time)+' 决策　当前位置 '+label(f.pos)+'　'+(i?diff:'从充电桩出发');
+ panel('left',i?'事件前 · 原计划':'起始状态',f,f.before,f.old,'#546b86');
+ panel('right',i?'事件后 · 新计划':'初始计划',f,f.after,f.bat,'#007867');
+ el('roads').textContent='封闭道路　'+(f.blocked.map(r=>r.join(' → ')).join('、')||'无');
+ if(sim.policy){
+   el('queueRows').innerHTML=jobTable(f.jobs,false);
+   if(f.score!=null)el('details').innerHTML+='　'+badge(f.score);
+ }
+ el('state').innerHTML=table(['厂区','区内固定耗时','周期','截止时间',sim.policy?'事件原分':'基础权重',sim.policy?'当前分数':'动态权重','即时状态'],f.state.map(r=>{
+   let z=zones[r.id];return [r.id+'　'+esc(z.name),fmt(z.seconds)+' s',z.period+' s',clock(r.due),sim.policy?(r.base??'—'):z.weight,sim.policy?(r.base==null?'—':badge(r.weight)):(r.pending?fmt(r.weight):'—'),(r.urgent?'<span class="warn">紧急　</span>':'')+r.state];
+ }));
+ battery(f.time);
+ [...el('records').querySelectorAll('tbody tr')].forEach((row,j)=>row.className=records[j].start===f.time?'activeRow':'');
+}
+pick.onchange=()=>show(pick.selectedIndex);
+el('prev').onclick=()=>show(pick.selectedIndex-1);
+el('next').onclick=()=>show(pick.selectedIndex+1);
+show(Math.max(0,frames.findIndex(f=>sim.policy?f.jobs.some(j=>j.mode==='顺路插入'&&f.after.includes(j.zone)&&!f.before.includes(j.zone)&&sim.jobs.some(x=>x.id===j.id&&x.mode==='顺路插入')):f.kind==='urgent')));
+</script>
+</html>

@@ -1,5 +1,7 @@
 # B2 厂区级动态巡检
 
+四区动态版与事件分级版均已接入 ROS 2 多周期调度。参见 [Windows 与 Gazebo 逐段对照](../docs/study/README.md)、[任务和能耗数据](../docs/study/comparison.tsv)及[交互报告](../docs/study/report.html)。八区和点任务仍是独立的离线示例。
+
 **FAST-LIO 实测地图与事件分级版**可双击 [run_scored.bat](run_scored.bat)。[实验记录和配置说明](../docs/lio_plant/README.md) 包含实测地图、候选路线验证、紧急事件、顺路插入与等待升级规则。以下内容保留原版作为对照。
 
 在 Windows 双击对应的批处理文件，仿真结束后浏览器自动打开本地交互报告。使用 Python 3.11，无需安装动态版依赖，无需联网或启动 ROS。配置修改后关闭已在 Excel 打开的输出 CSV，再重新运行。打开过的报告需刷新。

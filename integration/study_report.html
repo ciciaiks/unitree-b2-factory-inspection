@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>B2 全厂巡检 | 跨平台实验回放</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f6;color:#16344a;font:14px/1.58 "Microsoft YaHei",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header{background:#102e45;color:white;border-bottom:4px solid #19a38e}
+.wrap{max-width:1310px;margin:auto;padding:22px 30px}header .wrap,.line{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font-size:27px;margin:5px 0}h2{font-size:19px;margin:0 0 14px}.kicker{letter-spacing:2px;font-size:11px;font-weight:bold;color:#90d9cd}
+small,.note{color:#546c7c;font-size:12px}.switch{display:flex;gap:6px;background:#25475f;padding:4px;border-radius:6px}
+button,select{font:inherit;cursor:pointer;background:white;border:1px solid #bdcfd8;padding:7px 13px;color:#173c55;border-radius:4px;max-width:100%}
+.switch button{background:transparent;border:0;color:white}.switch button.active{background:white;color:#174254;font-weight:bold}
+button:hover{border-color:#128974}button:focus-visible,select:focus-visible{outline:2px solid #ed9834}
+.metrics{display:grid;grid-template-columns:repeat(5,1fr);gap:1px;background:#dce4e8;border:1px solid #dce4e8}
+.metric{background:white;padding:14px 19px}.metric strong{display:block;font-size:24px;color:#0a7166;margin:3px 0}
+section{border:1px solid #dce4e8;background:white;padding:19px 22px;margin-top:16px;border-radius:5px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}.two section{min-width:0}
+svg{display:block;width:100%;overflow:visible}svg text{font-family:inherit;fill:#536b7e}svg .white{fill:white}
+#timeline{cursor:crosshair}#clock{font-size:19px;min-width:100px;color:#107a6c;font-weight:bold}
+input[type=range]{flex:1;min-width:140px;accent-color:#087c70;cursor:pointer}#map{width:100%;background:#f6f9fa;display:block}
+.legend{display:flex;flex-wrap:wrap;gap:13px;font-size:12px}.legend b{width:10px;height:10px;display:inline-block;border-radius:2px;margin-right:4px}
+#eventlist{width:100%;margin:5px 0 9px}.route{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:8px 0;min-height:29px}
+.route span{display:inline-block;font-size:12px;color:white;padding:4px 8px;border-radius:3px;font-weight:bold}
+#explain{padding:13px 14px;background:#f3f7f9;border-left:3px solid #138976;margin-top:8px}
+.chartlabel{font-weight:bold;margin:19px 0 4px}.scroller{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap;text-align:right;font-size:13px}
+th,td{padding:9px;border-bottom:1px solid #e5ebef}th{background:#f2f6f8;color:#456076}th:first-child,td:first-child{text-align:left}
+tr[data-t]{cursor:pointer}tbody tr:hover,tbody tr.highlight{background:#e7f5f1}.warn{color:#b4412d;font-weight:bold}
+#safety{display:grid;grid-template-columns: .92fr 1.12fr;gap:24px;align-items:center;margin-top:12px}#safety img{width:100%;display:block}
+#safety h3{margin:0 0 10px}.tag{font-size:11px;font-weight:600;color:#008878;letter-spacing:1px;margin-right:8px}
+footer{padding:21px 0 45px;color:#5f7380}.muted{color:#527181;font-size:13px}p{margin:6px 0}
+@media(max-width:950px){.metrics{grid-template-columns:repeat(3,1fr)}.two,#safety{grid-template-columns:1fr;gap:0}.wrap{padding:15px}.metric{padding:10px}section{padding:15px}#timeline{min-width:850px}.metric strong{font-size:20px}h1{font-size:23px}}
+@media(max-width:550px){.metrics{grid-template-columns:repeat(2,1fr)}#timeline{min-width:780px}.metric strong{font-size:18px}header .wrap{gap:5px}}
+@media print{.wrap{padding:0}button,input{display:none}section{break-inside:avoid}.scroller{overflow:visible}body{background:white}}
+</style></head>
+<body><header><div class="wrap"><div><div class="kicker">UNITREE B2　 /　 FIELD ROBOTICS　 ·　 GAZEBO CLASSIC</div>
+<h1>全厂巡检 · 跨平台实验回放</h1></div><div class="switch"><button data-case="scored" class="active">事件分级组</button><button data-case="plant">原版动态组</button></div></div></header>
+<main class="wrap">
+<div id="metrics" class="metrics"></div>
+<section><div class="line"><h2><span class="tag">01</span>任务时间轴</h2><div class="legend" id="legend"></div></div>
+<div class="scroller"><svg viewBox="0 0 1150 114" id="timeline"></svg></div>
+<div class="line"><button id="play">播放回放</button><select aria-label="回放倍速" id="rate"><option>10</option><option selected>30</option><option>60</option><option>120</option></select>倍
+<input id="time" type="range" min="0" step=".1" aria-label="仿真秒数"><output id="clock"></output></div>
+<p class="note">上、下两行分别为同地图 Windows 预测和 Gazebo 实跑。点击色带或拖动滑块定位。派工窗口为 4,300 秒，已开始的任务、充电及回桩可延续至窗口外。</p>
+<p id="budget"></p><p class="note" id="pending"></p></section>
+<div class="two"><section><div class="line"><h2><span class="tag">02</span>先验地图与执行轨迹</h2><b id="where"></b></div>
+<canvas id="map" width="1252" height="908" aria-label="实际轨迹与机器人当前位姿"></canvas>
+<div class="line"><span class="note">绿线为已行轨迹，红色为当前位姿。轨迹约每四条取一条。</span><span class="muted" id="position"></span></div></section>
+<section><h2><span class="tag">03</span>事件与剩余任务重排</h2>
+<select id="eventlist" aria-label="选择决策点"></select><div id="explain"></div>
+<small>同一时刻可连续应用多个事件，最终下发项见回执表。</small>
+<div class="chartlabel">任务边界电量估算　 <small>单位 %　·　绿色实跑 / 蓝色预测</small></div>
+<svg id="energy" viewBox="0 0 540 152"></svg>
+<p class="note">折线连接边界估值。虚线为 25% 派工阈值，淡红区为 15% 储备。外部电量校正与充电单独计入。</p></section></div>
+<section><div class="line"><h2><span class="tag">04</span>避障回放</h2><select id="enc" aria-label="选择避障过程"></select></div>
+<div id="safety"><div><img id="frame" alt="Gazebo 固定观察相机"><small id="stamp"></small></div>
+<div><h3 id="safetylabel"></h3><svg id="speed" viewBox="0 0 570 220"></svg><p class="note" id="safetynote"></p></div></div></section>
+<section><div class="line"><h2><span class="tag">05</span>逐项执行回执</h2><span class="note">点击行可定位到任务结束时刻</span></div>
+<div id="stages" class="scroller"></div></section>
+<section><h2><span class="tag">06</span>每次访问的独立验收</h2><div id="coverage" class="scroller"></div>
+<p class="note">重新进入区域时清空该次观测计数。表格内的横线表示不适用。A 为地面、下壁和上壁的几何覆盖率，C、D 定点按连续三帧计数。</p></section>
+<section><div class="line"><h2><span class="tag">07</span>机载相机关键帧</h2>
+<select id="gallery" aria-label="查看机载相机关键帧"></select></div>
+<img id="evidence" style="display:block;width:min(100%,840px);margin:14px auto" alt="机载相机在指定工位的原始图像">
+<p class="note">按访问序号、拍摄目标和仿真时间选择图像。选择后上方地图同步定位。</p></section>
+<section id="jobpanel"><h2><span class="tag">08</span>分级工单处理记录</h2><div id="jobs" class="scroller"></div>
+<p class="note">点击行定位到事件发生时刻。工单按同区访问结清，周期待办单独统计。封路、禁入和电量修正直接改变约束。</p></section>
+<footer>实验使用单台仿真机器人、固定充电桩和两种事件脚本。两组输入不同，请在同一组内比较 Windows 与 Gazebo。数据离线嵌入，无需网络。所有时间均为仿真秒。</footer></main>
+<script>
+const db=__EXPERIMENT__;
+const el=id=>document.getElementById(id), number=(a,n=1)=>a==null?'—':Number(a).toFixed(n);
+const palette={A:'#7850a4',B:'#b56813',C:'#24568f',D:'#00796f',BASE:'#607789',charge:'#9dca83',wait:'#dae1e7'};
+const names={A:'酸罐',B:'变电',C:'制氧',D:'泵房',BASE:'回桩',charge:'充电',wait:'待命'};
+const bg=new Image();bg.src=db.grid;
+let run,time=0,limit=0,playing=false,last=0,key='scored',eventIndex=-1;
+const txt=(x,y,s,size=12,more='')=>'<text x="'+x+'" y="'+y+'" font-size="'+size+'" '+more+'>'+s+'</text>';
+const path=(points,color,dash='')=>'<polyline fill="none" stroke-width="2" stroke="'+color+'" stroke-dasharray="'+dash+'" points="'+points.map(p=>p.join(',')).join(' ')+'"/>';
+const line=(x,y,u,v,c='#d7e1e7',id='')=>'<line x1="'+x+'" y1="'+y+'" x2="'+u+'" y2="'+v+'" stroke="'+c+'" '+id+'/>';
+const badge=k=>'<span style="background:'+palette[k]+'">'+(k==='BASE'?'桩':k)+'</span>';
+const route=items=>items.map(badge).join(' → ')||'等待可行任务';
+function table(id,cols,items){
+ el(id).innerHTML='<table><thead><tr>'+cols.map(c=>'<th>'+c+'</th>').join('')+'</tr></thead><tbody>'+items.map(([t,...values])=>'<tr data-t="'+t+'">'+values.map(v=>'<td>'+(v??'—')+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+ el(id).querySelectorAll('tr[data-t]').forEach(tr=>tr.onclick=()=>seek(+tr.dataset.t));
+}
+function timeline(){
+ let h='',b='<rect x="33" y="111" width="495" height="17" fill="#fae7e4"/>';
+ for(let i=0;i<=limit;i+=500){
+  let x=100+i/limit*1030;
+  h+=line(x,4,x,87)+txt(x,105,i,12,'text-anchor="middle"')
+ }
+ for(let y of [0,25,50,75,100]) b+=line(33,128-1.14*y,528,128-1.14*y,y==25?'#b56813':'#d7e1e7',y==25?'stroke-dasharray="4,3"':'')+txt(1,132-1.14*y,y,11);
+ [run.reference,run].forEach((s,j)=>{
+  let y=10+j*39,pts=[];
+  h+=txt(0,y+19,j?'Gazebo':'Windows',14,'font-weight="bold"');
+  for(let r of s.stages){
+   let x=100+r.start/limit*1030,w=(r.finish-r.start)/limit*1030;
+   h+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="30" fill="'+palette[r.target]+'" stroke="white"><title>'+names[r.target]+' '+number(r.start)+'–'+number(r.finish)+' s</title></rect>';
+   if(w>18&&r.target.length===1) h+=txt(x+w/2,y+20,r.target,13,'class="white" text-anchor="middle"');
+   pts.push([33+r.start/limit*495,128-1.14*r.old],[33+r.finish/limit*495,128-1.14*r.bat])
+  }
+  b+=path(pts,j?'#00796f':'#24568f',j?'':'4,3')
+ });
+ el('timeline').innerHTML=h+line(100,0,100,86,'#c23624','id="cursor" stroke-width="2"');
+ el('energy').innerHTML=b+txt(33,148,'0 s')+txt(528,148,number(limit,0)+' s',11,'text-anchor="end"')+line(33,5,33,129,'#c23624','id="pointer"');
+}
+function eventAt(i){
+ eventIndex=i;el('eventlist').value=String(i);
+ const r=run.changes[i];let before=r?r.before:[],after=r?r.after:run.stages.filter(s=>s.seq&&s.seq<=4).map(s=>s.target);
+ if(!r)after=run.initial;
+ el('explain').innerHTML='<div class="muted">'+(r?(r.signal==null?'周期释放':'触发 '+number(r.signal)+' s　·　等待 '+number(r.latency)+' s')+'　·　决策 '+number(r.t)+' s':'初始可行序列')+'</div>'+
+ (r?'<div class="route">调整前　'+route(before)+'</div>':'')+'<div class="route">'+(r?'调整后':'初始')+'　'+route(after)+'</div>';
+}
+function map(){
+ const g=el('map').getContext('2d'),pts=run.track;
+ if(!bg.naturalWidth)return;
+ g.setTransform(2,0,0,2,0,0);g.clearRect(0,0,626,454);g.globalAlpha=.63;g.drawImage(bg,0,0,626,454);g.globalAlpha=1;
+ let x=v=>(v+31.5)*10,y=v=>454-(v+22.6)*10;
+ g.lineWidth=2.5;g.strokeStyle='#00786e';g.beginPath();let p=pts[0];
+ for(let v of pts){if(v[0]>time)break;g.lineTo(x(v[1]),y(v[2]));p=v}
+ g.stroke();g.fillStyle='#a83f32';g.fillRect(x(-11.35),y(.35),7,7);g.fillRect(x(11.5),y(2.1),1.6,42);
+ g.fillStyle='#16344a';g.font='bold 15px sans-serif';
+ for(let [k,a,b] of [['A',-19,13],['B',20,14],['C',9,-12],['D',-13,-11],['BASE',-5,-6]]){g.fillStyle='#16344a';g.fillRect(x(a)-5,y(b)-15,k.length*12+10,21);g.fillStyle='white';g.fillText(k,x(a),y(b))}
+ g.save();g.translate(x(p[1]),y(p[2]));g.rotate(-p[3]);g.fillStyle='#ed4835';g.beginPath();g.moveTo(12,0);g.lineTo(-7,-7);g.lineTo(-4,0);g.lineTo(-7,7);g.closePath();g.fill();g.restore();
+ el('position').textContent='('+number(p[1],2)+', '+number(p[2],2)+') m'
+}
+function seek(v,exact){
+ time=Math.max(0,Math.min(limit,v));el('time').value=time;el('clock').innerText=number(time)+' s';
+ for(let [id,start,w] of [['cursor',100,1030],['pointer',33,495]])for(let prop of ['x1','x2'])el(id).setAttribute(prop,start+w*time/limit);
+ let stage=run.stages.find(r=>r.finish>=time);el('where').textContent=stage?names[stage.target]:'已结束';
+ let e=exact??run.changes.reduce((n,r,i)=>r.t<=time?i:n,-1);
+ if(e!==eventIndex)eventAt(e);
+ map();
+ document.querySelectorAll('#stages tr[data-t]').forEach(tr=>tr.classList.toggle('highlight',stage&&+tr.dataset.t===stage.finish))
+}
+function toggle(){
+ playing=!playing; el('play').textContent=playing?'暂停':'播放回放';
+ if(playing){if(time>=limit)seek(0);last=performance.now();requestAnimationFrame(animate)}
+}
+function animate(t){
+ if(!playing)return;seek(time+(t-last)*Number(el('rate').value)/1000);last=t;
+ if(time>=limit)toggle();else requestAnimationFrame(animate)
+}
+function encounter(i,jump=true){
+ let a=run.encounters[i]; if(!a)return;
+ let box=a.kind==='box',data=a.curve,min=data[0][0],max=data[data.length-1][0],hi=Math.ceil(Math.max(...data.map(v=>v[3]))+.05);
+ let X=t=>40+495*(t-min)/(max-min),Y=s=>183-154*s/.8,G=g=>183-154*g/hi;
+ el('safetylabel').textContent=(box?'绕行箱体':'横穿等候 '+number(a.waiting_s,2)+' s')+'　·　最小净距 '+number(a.min_gap_m,3)+' m';
+ let h=box?'':'<rect x="'+X(0)+'" y="29" width="'+(X(a.waiting_s)-X(0))+'" height="154" fill="#fbefd9"/>';
+ for(let i=0;i<=4;i++){
+  let y=183-154*i/4;h+=line(40,y,535,y)+txt(2,y+4,number(.2*i))+txt(541,y+4,number(hi*i/4))
+ }
+ for(let x=0;x<=max;x+=5)h+=txt(X(x),202,x);
+ h+=txt(1,15,'保护后速度 (m/s)',12,'style="fill:#00796f"')+txt(565,15,'障碍净距 (m)',12,'text-anchor="end" style="fill:#24568f"');
+ h+=path(data.map(p=>[X(p[0]),Y(p[2])]),'#00796f')+path(data.map(p=>[X(p[0]),G(p[3])]),'#24568f','5,3');
+ h+=txt(260,218,'相对触发时间 / s',11,'text-anchor="middle"');
+ el('speed').innerHTML=h;
+ el('frame').style.display=a.frame?'block':'none';
+ if(a.frame)el('frame').src=a.frame[0];
+ el('stamp').textContent=a.frame?'观察相机　·　派发后 '+a.frame[1]+' s':'该窗口无可用相机帧';
+ el('safetynote').textContent=box?'蓝虚线表示外接圆净距下界，绿线为保护后的前进速度指令。':'浅色区域表示执行器等候。蓝虚线表示矩形机身至圆柱的净距，绿线为保护后的速度指令。';
+ if(jump)seek(a.start_s);
+}
+function init(id){
+ if(playing)toggle();key=id;run=db[id];eventIndex=-2;
+ document.querySelectorAll('[data-case]').forEach(btn=>btn.classList.toggle('active',btn.dataset.case===id));
+ let m=run.metrics,w=run.reference.metrics;
+ el('budget').textContent='总历时 '+number(m.duration_s)+' s　·　驻桩待命 '+number(m.wait_s)+' s　·　充电 '+number(m.charge_s)+' s　·　累计消耗 '+number(m.energy_pp,2)+' 个百分点';
+ el('pending').textContent='结束时周期待办 '+(run.pending.join('、')||'无')+'　·　待人工分级 '+run.jobs.filter(v=>v.status==='待人工分级').length+' 条　·　最大采样间隔 '+number(run.checks.largest_gap_s)+' s　·　数据过期保护记录 '+run.checks.stale_changes+' 条';
+ el('jobpanel').hidden=!run.jobs.length;
+ const safe=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;');
+ table('jobs',['区域','工单','初始分','有效分','触发 / s','调度接收 / s','截止 / s','完成 / s','处理方式','结果'],run.jobs.map(v=>[v.at,v.zone,safe(v.title),v.score,v.effective,number(v.at),number(v.received),number(v.deadline),number(v.finish),safe(v.mode),safe(v.status)]));
+ el('gallery').innerHTML=run.gallery.map(([seq,label,t],i)=>'<option value="'+i+'">#'+seq+'　'+safe(label)+'　'+number(t)+' s</option>').join('');
+ el('gallery').onchange=()=>{if(playing)toggle();let frame=run.gallery[+el('gallery').value];el('evidence').src=frame[3];seek(frame[2])};
+ el('evidence').src=run.gallery[0][3];
+ const stats=[['厂区访问',m.visits+' 次','回桩 '+m.returns+' 次'],['实际里程',number(m.distance_m,2)+' m','预测 '+number(w.distance_m,2)+' m'],
+ ['执行与返桩',number(m.task_s)+' s','含取景、让行和转向'],['最低回执电量',number(m.min_battery,2)+'%','模型估算　·　储备 15%'],
+ ['超期访问',m.late+' 次','累计 '+number(m.lateness_s)+' s']];
+ el('metrics').innerHTML=stats.map(a=>'<div class="metric">'+a[0]+'<strong>'+a[1]+'</strong><small>'+a[2]+'</small></div>').join('');
+ limit=Math.max(m.duration_s,w.duration_s);
+ el('time').max=limit;timeline();
+ el('eventlist').innerHTML='<option value="-1">初始调度</option>'+run.changes.map((v,i)=>'<option value="'+i+'">'+number(v.t)+' s　'+v.title.replaceAll('<','&lt;')+'</option>').join('');
+ el('enc').innerHTML=run.encounters.map((v,i)=>'<option value="'+i+'">'+number(v.start_s)+' s　'+(v.kind==='box'?'西侧 · 静态绕行':'东侧 · 横穿口')+'</option>').join('');
+ encounter(0,false);
+ table('stages',['任务','出发 / s','结束 / s','用时 / s','距离 / m','累计 / m','电量变化 / %','返程要求 / %','超期 / s'],run.stages.map(v=>{
+    let delay=v.due==null?null:Math.max(0,v.finish-v.due);
+    return [v.finish,(v.seq?'#'+v.seq+'　':'')+names[v.target],number(v.start),number(v.finish),number(v.seconds),number(v.meters,2),number(v.cumulative,2),number(v.old,2)+' → '+number(v.bat,2),number(v.required,2),delay?'<span class="warn">'+number(delay)+'</span>':number(delay)]
+ }));
+ table('coverage',['任务','图像帧','关键帧','地面 %','下壁 %','上壁 %','M01','M02','定点','氧罐 %','横管 %'],run.observations.map(v=>[run.stages.find(t=>t.seq===v.seq).finish,'#'+v.seq+'　'+names[v.area],v.frames,v.photos,v.ground,v.lower,v.upper,v.M01,v.M02,v.expected?v.stations+'/'+v.expected:null,v.oxygen,v.pipe]));
+ seek(run.changes[0]?.t??0,run.changes.length?0:-1);
+}
+el('legend').innerHTML=Object.entries(names).map(([k,n])=>'<span><b style="background:'+palette[k]+'"></b>'+n+'</span>').join('');
+el('play').onclick=toggle;
+el('time').oninput=e=>seek(+e.target.value);
+el('timeline').onclick=e=>{let r=el('timeline').getBoundingClientRect();seek(((e.clientX-r.left)*1150/r.width-100)/1030*limit)};
+el('eventlist').onchange=e=>{let i=Number(e.target.value);if(playing)toggle();seek(i<0?0:run.changes[i].t,i)};
+el('enc').onchange=e=>{if(playing)toggle();encounter(Number(e.target.value))};
+document.querySelectorAll('[data-case]').forEach(btn=>btn.onclick=()=>init(btn.dataset.case));
+bg.onload=map; init('scored');
+</script></body></html>
